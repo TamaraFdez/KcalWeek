@@ -1,97 +1,67 @@
 import { useState, useEffect, useRef } from "react";
+import { CalendarDays, ClipboardList, CookingPot, Settings, X } from "lucide-react";
 import UserForm from "./UserForm";
 import FoodList from "./FoodList";
 import AddFoodForm from "./AddFoodForm";
+import SemanasMenu from "./SemanasMenu";
 
-const Navbar = ({
-  usuario,
-  setUsuario,
-  nuevaComida,
-  setNuevaComida,
-  agregarComida,
-  foodItems,
-  borrarComida,
-  editarComida,
-}) => {
-  // const [mostrar, setMostrar] = useState(false);
-  const [mostrarUserForm, setMostrarUserForm] = useState(false);
-  const [mostrarAddFoodForm, setMostrarAddFoodForm] = useState(false);
-  const [mostrarFoodList, setMostrarFoodList] = useState(false);
-  const dropdownRef = useRef();
+const MENUS = [
+  { id: "añadir", texto: "Añadir comidas", Icono: CookingPot, Contenido: AddFoodForm },
+  { id: "usuario", texto: "Mis datos", Icono: Settings, Contenido: UserForm },
+  { id: "lista", texto: "Lista de alimentos", Icono: ClipboardList, Contenido: FoodList },
+  { id: "semanas", texto: "Semanas y copia", Icono: CalendarDays, Contenido: SemanasMenu },
+];
 
+export default function Navbar() {
+  const [menuAbierto, setMenuAbierto] = useState(null);
+  const navRef = useRef(null);
+  const menu = MENUS.find(({ id }) => id === menuAbierto);
 
-  // Cerrar al hacer clic fuera
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setMostrarAddFoodForm(false);
-        setMostrarUserForm(false);
-        setMostrarFoodList(false);
-      }
-    };
+    function cerrarSiEsFuera(event) {
+      if (!navRef.current.contains(event.target)) setMenuAbierto(null);
+    }
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", cerrarSiEsFuera);
+    return () => document.removeEventListener("mousedown", cerrarSiEsFuera);
   }, []);
 
   return (
-    <nav className="navbar">
-        <div className="navbar-header">
-                
-      <img className="logo" src="./logokcalweek-colorv2.png" alt="Logo a color de kcalWeek, una K con degradado de violeta a cian y un rayo atravesandola" />
-      <div className="nav-btn">
-      <button onClick={() => setMostrarAddFoodForm((prev) => !prev)} className="dropdown-toggle">
-      📝<span>Añadir Comidas</span>
-      </button> 
-      <button onClick={() => setMostrarUserForm((prev) => !prev)} className="dropdown-toggle">
-      ⚙️<span>Configuración usuario</span>
-      </button>
-      <button onClick={() => setMostrarFoodList((prev) => !prev)} className="dropdown-toggle">
-      📋<span>Lista de Alimentos</span>
-      </button> 
-       </div> </div>
-      
-
-      {mostrarAddFoodForm && (
-        <div ref={dropdownRef} className="dropdown-menu">
-          <AddFoodForm
-            nuevaComida={nuevaComida}
-            setNuevaComida={setNuevaComida}
-            agregarComida={agregarComida}
-          />
-          <button onClick={() => setMostrarAddFoodForm(false)} className="close-btn">
-            ✖ Cerrar
-          </button>
-          </div>
-         
-      )}
-      {mostrarUserForm && (
-        <div ref={dropdownRef} className="dropdown-menu">
-          
-          <UserForm usuario={usuario} setUsuario={setUsuario} />
-          <button onClick={() => setMostrarUserForm(false)} className="close-btn">
-            ✖ Cerrar
-          </button>
+    <nav className="navbar" ref={navRef}>
+      <div className="navbar-header">
+        <div className="marca">
+          <img src="./logokcalweek-colorv2.png" alt="" />
+          <span>KcalWeek</span>
         </div>
-      )}
-       {mostrarFoodList && (
-        <div ref={dropdownRef} className="dropdown-menu">
-          
-          <FoodList
-             agregarComida={agregarComida}
-             foodItems={foodItems}
-             borrarComida={borrarComida}
-              editarComida={editarComida}
 
-          />
-          <button onClick={() => setMostrarFoodList(false)} className="close-btn">
-            ✖ Cerrar
+        <div className="nav-btn">
+          {MENUS.map((opcion) => (
+            <button
+              key={opcion.id}
+              className="dropdown-toggle"
+              aria-label={opcion.texto}
+              aria-expanded={menuAbierto === opcion.id}
+              onClick={() => setMenuAbierto(menuAbierto === opcion.id ? null : opcion.id)}
+            >
+              <opcion.Icono size={20} />
+              <span>{opcion.texto}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {menu && (
+        <div className="dropdown-menu">
+          <menu.Contenido />
+          <button
+            className="boton-icono close-btn"
+            aria-label="Cerrar"
+            onClick={() => setMenuAbierto(null)}
+          >
+            <X size={20} />
           </button>
         </div>
       )}
     </nav>
   );
-};
-
-export default Navbar;
-
+}

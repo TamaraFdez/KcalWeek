@@ -1,10 +1,29 @@
 import { useState } from "react";
+import { Pencil, Tag, Trash2 } from "lucide-react";
+import { useComidas } from "../context/useComidas";
+import { ordenarPorNombre, SIN_ETIQUETA } from "../utils/etiquetas";
+import { useFiltroComidas } from "../hooks/useFiltroComidas";
+import validarComida from "../utils/validarComida";
+import CamposComida from "./CamposComida";
+import EtiquetarAlimento from "./EtiquetarAlimento";
+import FiltroEtiquetas from "./FiltroEtiquetas";
 
-export default function FoodList({ foodItems, borrarComida, editarComida }) {
+export default function FoodList() {
+  const { foodItems, borrarComida, borrarEtiqueta, editarComida } = useComidas();
   const [editId, setEditId] = useState(null);
-  const [editData, setEditData] = useState({ kcal: 0, protein: 0, carbs: 0 });
+  const [etiquetandoId, setEtiquetandoId] = useState(null);
+  const [editData, setEditData] = useState(null);
+  const { texto, setTexto, etiqueta, setEtiqueta, opciones, filtradas } =
+    useFiltroComidas(foodItems);
+  const [error, setError] = useState("");
+
+  const visibles = ordenarPorNombre(foodItems).filter(
+    (item) => [editId, etiquetandoId].includes(item.id) || filtradas.includes(item)
+  );
 
   const startEditing = (item) => {
+    setError("");
+    setEtiquetandoId(null);
     setEditId(item.id);
     setEditData({
       name: item.name,
@@ -12,7 +31,14 @@ export default function FoodList({ foodItems, borrarComida, editarComida }) {
       protein: item.protein,
       carbs: item.carbs,
       nota: item.nota || "",
+      etiquetas: item.etiquetas ?? [],
+      etiquetaNueva: "",
     });
+  };
+
+  const empezarEtiquetas = ({ id }) => {
+    setEditId(null);
+    setEtiquetandoId(id);
   };
 
   const handleChange = (e) => {
@@ -21,14 +47,11 @@ export default function FoodList({ foodItems, borrarComida, editarComida }) {
   };
 
   const saveEdit = () => {
-    editarComida({
-      id: editId,
-      name: editData.name,
-      kcal: Number(editData.kcal),
-      protein: Number(editData.protein),
-      carbs: Number(editData.carbs),
-      nota: editData.nota || "",
-    });
+    const fallo = validarComida(editData);
+    setError(fallo);
+    if (fallo) return;
+
+    editarComida({ id: editId, ...editData });
     setEditId(null);
   };
 
@@ -36,102 +59,85 @@ export default function FoodList({ foodItems, borrarComida, editarComida }) {
     setEditId(null);
   };
 
+  const confirmarBorrado = ({ id, name }) => {
+    if (window.confirm(`¿Borrar ${name}? También se quitará de toda la semana.`)) borrarComida(id);
+  };
+
+  const confirmarBorradoEtiqueta = () => {
+    const aviso = `¿Borrar la etiqueta "${etiqueta}"? Se quita de todos los alimentos, pero ellos no se borran.`;
+    if (window.confirm(aviso)) borrarEtiqueta(etiqueta);
+  };
+
   return (
-    <div className="food-list">
-      <h2>Lista de Comidas</h2>
-      <ul className="food-items">
-        {foodItems.map((item) => (
-          <li key={item.id} className="list-item">
-            <p>
-              <strong>{item.name}</strong>
-            </p>
+    <div className="panel">
+      <h2>Lista de alimentos</h2>
+      {foodItems.length === 0 && <p>Tu lista está vacía. Añade tu primera comida desde el menú.</p>}
 
-            {editId === item.id ? (
-              <>
-                <input
-                  type="text"
-                  name="name"
-                  value={editData.name}
-                  onChange={handleChange}
-                />
+      {foodItems.length > 0 && (
+        <input
+          type="search"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Buscar en tu lista..."
+          aria-label="Buscar en tu lista"
+        />
+      )}
+      <FiltroEtiquetas opciones={opciones} elegida={etiqueta} onElegir={setEtiqueta} />
+      {etiqueta && etiqueta !== SIN_ETIQUETA && !editId && !etiquetandoId && (
+        <button className="boton-peligro" onClick={confirmarBorradoEtiqueta}>
+          <Trash2 size={16} /> Borrar la etiqueta "{etiqueta}"
+        </button>
+      )}
+      {foodItems.length > 0 && filtradas.length === 0 && <p>No hay ninguno con ese filtro.</p>}
 
-                <label>
-                  <input
-                    type="number"
-                    name="kcal"
-                    value={editData.kcal}
-                    onChange={handleChange}
-                    style={{ width: "60px" }}
-                  />{" "}
-                  kcal/100g
-                </label>
-                <label>
-                  <input
-                    type="number"
-                    name="protein"
-                    value={editData.protein}
-                    onChange={handleChange}
-                    style={{ width: "60px", marginLeft: "10px" }}
-                  />{" "}
-                 Proteínas /100g 
-                </label>
-                <label>
-                  <input
-                    type="number"
-                    name="carbs"
-                    value={editData.carbs}
-                    onChange={handleChange}
-                    style={{ width: "60px", marginLeft: "10px" }}
-                  />{" "}
-                  Carbohidratos/100g 
-                </label>
-                <label>
-                Nota:{" "}
-                  <input
-                    type="text"
-                    name="nota"
-                    value={editData.nota || ""}
-                    onChange={handleChange}
-                    placeholder="Nota (opcional)"
-                    style={{ width: "200px", marginLeft: "10px" }}
-                  />
-                
-                </label>
-
-                <div>
-                  <button onClick={saveEdit} className="boton-guardar">
-                    Guardar
-                  </button>
-                  <button onClick={cancelEdit} className="boton-cancelar">
-                    Cancelar
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p>{item.kcal} kcal/100g</p>
-                <p>{item.protein}g Proteínas</p>
-                <p>{item.carbs}g Carbohidratos</p>
-                {item.nota && <p className="nota">Nota: {item.nota}</p>}
-
-                <div>
-                  <button
-                    className="boton-editar"
-                    onClick={() => startEditing(item)}
-                  >
-                    ✎ Editar
-                  </button>
-                  <button
-                    className="boton-delete"
-                    onClick={() => borrarComida(item.id)}
-                  >
-                    ✖
-                  </button>
-                </div>
-              </>
-            )}
-          </li>
-        ))}
+      <ul className="lista-panel">
+        {visibles.map((item) =>
+          etiquetandoId === item.id ? (
+            <li key={item.id} className="editando">
+              <EtiquetarAlimento alimento={item} onTerminar={() => setEtiquetandoId(null)} />
+            </li>
+          ) : editId === item.id ? (
+            <li key={item.id} className="editando">
+              <CamposComida comida={editData} onCambiar={handleChange} />
+              {error && <p className="mensaje-error" role="alert">{error}</p>}
+              <div className="fila">
+                <button className="boton-principal" onClick={saveEdit}>Guardar</button>
+                <button onClick={cancelEdit}>Cancelar</button>
+              </div>
+            </li>
+          ) : (
+            <li key={item.id}>
+              <div className="lista-texto">
+                <strong>{item.name}</strong>
+                <small>
+                  {item.kcal} kcal, {item.protein} g proteínas, {item.carbs} g hidratos
+                </small>
+                {item.nota && <small>{item.nota}</small>}
+                {item.etiquetas?.length > 0 && (
+                  <small className="etiquetas-comida">{item.etiquetas.join(", ")}</small>
+                )}
+              </div>
+              <button
+                className="boton-icono"
+                aria-label={`Etiquetar ${item.name}`}
+                title="Poner etiquetas"
+                onClick={() => empezarEtiquetas(item)}
+              >
+                <Tag size={18} />
+              </button>
+              <button className="boton-icono" aria-label={`Editar ${item.name}`} onClick={() => startEditing(item)}>
+                <Pencil size={18} />
+              </button>
+              <button
+                className="boton-icono peligro"
+                aria-label={`Borrar ${item.name}`}
+                onClick={() => confirmarBorrado(item)}
+              >
+                <Trash2 size={18} />
+              </button>
+            </li>
+          )
+        )}
       </ul>
     </div>
   );

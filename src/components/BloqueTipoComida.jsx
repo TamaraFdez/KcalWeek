@@ -1,39 +1,50 @@
 import { useState, useRef, useEffect } from "react";
+import {
+  Apple,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
+  Coffee,
+  CupSoda,
+  Moon,
+  Sandwich,
+  Utensils,
+  UtensilsCrossed,
+} from "lucide-react";
 import calcularTotales from "../utils/calcularTotales";
 import ComidaItem from "./ComidaItem";
+import FiltroEtiquetas from "./FiltroEtiquetas";
+import OpcionesDestino from "./OpcionesDestino";
+import { useComidas } from "../context/useComidas";
+import { useFiltroComidas } from "../hooks/useFiltroComidas";
+import { useLocalStorage } from "../hooks/useLocalStorage";
 
-export default function BloqueTipoComida({
-  comidas,
-  tipo,
-  dia,
-  handleDrop,
-  handleGramsChange,
-  deleteMeal,
-  foodItems,
-  setWeekMeals,
-  añadirComidaADia,
-  weekMeals,
-  handleBloqueDrop,
-}) {
-  const [busqueda, setBusqueda] = useState("");
-  const [seleccionada, setSeleccionada] = useState(null);
+const ICONOS = {
+  desayuno: Coffee,
+  almuerzo: Sandwich,
+  comida: UtensilsCrossed,
+  merienda: Apple,
+  cena: Moon,
+  batido: CupSoda,
+};
+
+export default function BloqueTipoComida({ comidas, tipo, dia }) {
+  const { foodItems, añadirAlDia, moverComida, intercambiarBloques, nombreTipo } = useComidas();
   const [mostrarLista, setMostrarLista] = useState(false);
-  const key = `${dia}-${tipo}-mostrar`;
-
-  const [mostrarComidas, setMostrarComidas] = useState(() => {
-    const guardado = localStorage.getItem(key);
-    return guardado ? JSON.parse(guardado) : false; 
-  });
-  
-
+  const [mostrarComidas, setMostrarComidas] = useLocalStorage(`${dia}-${tipo}-mostrar`, false);
   const buscadorRef = useRef(null);
   const totales = calcularTotales(comidas);
-  const etiqueta = {
-    comida: "🍽️ Comida",
-    cena: "🌙 Cena",
-    batido: "🥤 Batido",
-  };
-  const yaAñadidas = (weekMeals[dia]?.[tipo] || []).map((c) => c.id);
+  const Icono = ICONOS[tipo] ?? Utensils;
+  const nombre = nombreTipo(tipo);
+  const yaAñadidas = comidas.map((c) => c.id);
+  const {
+    texto: busqueda,
+    setTexto: setBusqueda,
+    etiqueta,
+    setEtiqueta,
+    opciones,
+    filtradas: sugerencias,
+  } = useFiltroComidas(foodItems.filter(({ id }) => !yaAñadidas.includes(id)));
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -47,148 +58,128 @@ export default function BloqueTipoComida({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(mostrarComidas));
-  }, [mostrarComidas]);
-  
 
-  const sugerencias = foodItems
-    .filter((comida) =>
-      comida.name.toLowerCase().includes(busqueda.toLowerCase())
-    )
-    .filter((comida) => !yaAñadidas.includes(comida.id));
+  function soltar(e) {
+    e.preventDefault();
+    const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+
+    if (data.tipo === "bloque") {
+      intercambiarBloques(data.dia, data.tipoComida, dia, tipo);
+    } else if (data.tipo === "comida") {
+      moverComida(data, dia, tipo);
+    }
+  }
+
+  function intercambiar(e) {
+    const [otroDia, otroTipo] = e.target.value.split("|");
+    intercambiarBloques(dia, tipo, otroDia, otroTipo);
+  }
+
+  function empezarArrastre(e) {
+    e.dataTransfer.setData(
+      "text/plain",
+      JSON.stringify({ tipo: "bloque", dia, tipoComida: tipo })
+    );
+  }
+
+  function añadir(comida) {
+    añadirAlDia(comida, dia, tipo);
+    setBusqueda("");
+  }
 
   return (
     <div
-      className="draggrable-container"
-      onDrop={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-
-        if (data.tipo === "bloque") {
-          handleBloqueDrop(data.dia, data.tipoComida, dia, tipo); 
-        } else if (data.tipo === "comida") {
-          handleDrop(dia, tipo, data); 
-        }
-      }}
-      onDragOver={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
+      className="meal-type"
+      onDrop={soltar}
+      onDragEnter={(e) => e.preventDefault()}
+      onDragOver={(e) => e.preventDefault()}
     >
-      <div className="meal-type" key={`${dia}-${tipo}`}>
-        <div className="titulo-comida-bloque">
-          <h4
-            draggable
-            onDragStart={(e) => {
-              e.dataTransfer.setData(
-                "text/plain",
-                JSON.stringify({
-                  tipo: "bloque",
-                  dia,
-                  tipoComida: tipo,
-                })
-              );
-            }}
-          >
-            {etiqueta[tipo] || tipo}
-          </h4>
-
-          <button
-            onClick={() => setMostrarComidas(!mostrarComidas)}
-            className="toggle-visibility-btn"
-            title={mostrarComidas ? "Ocultar comidas" : "Mostrar comidas"}
-          >
-            {mostrarComidas ? "➖" : "➕"}
-          </button>
-        </div>
-        {mostrarComidas && (
-  <>
-        {/* Lista de comidas */}
-        {comidas.map((item) => {
-          const comidaOriginal = foodItems.find((f) => f.id === item.id);
-          if (!comidaOriginal) return null;
-          const comidaConDatos = {
-            ...comidaOriginal,
-            uid: item.uid,
-            grams: item.grams,
-          };
-
-          return (
-            <ComidaItem
-              item={comidaConDatos}
-              dia={dia}
-              tipo={tipo}
-              handleGramsChange={handleGramsChange}
-              deleteMeal={deleteMeal}
-              key={item.uid}
-            />
-          );
-        })}
-
-     
-        {/* Buscador y botón añadir */}
-        <div style={{ position: "relative" }} ref={buscadorRef}>
-          <input
-            type="text"
-            value={busqueda}
-            onFocus={() => setMostrarLista(true)}
-            onChange={(e) => {
-              setBusqueda(e.target.value);
-              setMostrarLista(true);
-            }}
-            placeholder="Buscar comida..."
-            className="buscador-comida"
-          />
-
-          {mostrarLista && (
-            <div className="lista-sugerencias">
-              {sugerencias.length === 0
-                ? "No hay más en la lista, puedes añadir una nueva comida en el boton del menu"
-                : sugerencias.map((comida) => (
-                    <div
-                      key={comida.id}
-                      className="opcion-comida"
-                      onClick={() => {
-                        setSeleccionada(comida);
-                        setMostrarLista(false);
-                        setBusqueda(comida.name);
-                      }}
-                    >
-                      <strong>{comida.name}</strong> — {comida.kcal} Kcal /{" "}
-                      {comida.protein}g Prot / {comida.carbs}g Carbs /{" "}
-                      {!comida.nota ? "Sin nota" : comida.nota}
-                    </div>
-                  ))}
-            </div>
-          )}
-
-          {seleccionada && (
-            <button
-              onClick={() => {
-                añadirComidaADia(setWeekMeals, seleccionada, dia, tipo);
-                setSeleccionada(null);
-                setBusqueda("");
-              }}
-              className="boton-anadir-comida"
+      <div className="titulo-comida-bloque">
+        <h4 draggable onDragStart={empezarArrastre}>
+          <Icono size={18} /> {nombre}
+        </h4>
+        <span>{comidas.length === 0 ? "Vacío" : `${Math.round(totales.kcal)} kcal`}</span>
+        {comidas.length > 0 && (
+          <label className="boton-icono selector-icono" title="Intercambiar con otra comida">
+            <ArrowLeftRight size={18} />
+            <select
+              aria-label={`Intercambiar ${nombre.toLowerCase()} del ${dia.toLowerCase()} con otra`}
+              value=""
+              onChange={intercambiar}
             >
-              Añadir {seleccionada.name}
-            </button>
+              <option value="" disabled>Intercambiar con...</option>
+              <OpcionesDestino dia={dia} tipo={tipo} marcarVacios />
+            </select>
+          </label>
+        )}
+        <button
+          className="boton-icono"
+          aria-expanded={mostrarComidas}
+          aria-label={`${nombre} del ${dia.toLowerCase()}`}
+          title={mostrarComidas ? "Ocultar comidas" : "Mostrar comidas"}
+          onClick={() => setMostrarComidas(!mostrarComidas)}
+        >
+          {mostrarComidas ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+        </button>
+      </div>
+
+      {mostrarComidas && (
+        <div className="bloque-contenido">
+          {comidas.map((item) => {
+            const original = foodItems.find((f) => f.id === item.id);
+
+            return (
+              <ComidaItem key={item.uid} item={{ ...item, ...original }} dia={dia} tipo={tipo} />
+            );
+          })}
+
+          <div className="buscador" ref={buscadorRef}>
+            <input
+              type="text"
+              className="buscador-comida"
+              value={busqueda}
+              onFocus={() => setMostrarLista(true)}
+              onChange={(e) => {
+                setBusqueda(e.target.value);
+                setMostrarLista(true);
+              }}
+              placeholder="Añadir una comida..."
+              aria-label={`Buscar comida para ${nombre.toLowerCase()} del ${dia.toLowerCase()}`}
+            />
+
+            {mostrarLista && (
+              <div className="lista-sugerencias">
+                <FiltroEtiquetas opciones={opciones} elegida={etiqueta} onElegir={setEtiqueta} />
+                <div className="opciones">
+                  {sugerencias.length === 0 && (
+                    <p>
+                      {etiqueta
+                        ? `No hay más con la etiqueta "${etiqueta}".`
+                        : 'No hay más en tu lista. Añade una nueva desde el menú "Añadir comidas".'}
+                    </p>
+                  )}
+                  {sugerencias.map((comida) => (
+                    <button key={comida.id} className="opcion-comida" onClick={() => añadir(comida)}>
+                      {comida.name}
+                      <small>
+                        {comida.kcal} kcal, {comida.protein} g proteínas, {comida.carbs} g hidratos
+                        {comida.nota && `. ${comida.nota}`}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {comidas.length > 0 && (
+            <p className="totals">
+              Total: {Math.round(totales.kcal)} kcal, {Math.round(totales.protein)} g proteínas,{" "}
+              {Math.round(totales.carbs)} g hidratos
+            </p>
           )}
         </div>
-        </>
-)}
-   {/* Totales */}
-        <div className="totals">
-          <strong>Total {tipo}: </strong> {Math.round(totales.kcal)} Kcal,{" "}
-          {Math.round(totales.protein)}g Protein, {Math.round(totales.carbs)}g
-          Carbs
-        </div>
-
-      </div>
-      
+      )}
     </div>
   );
 }

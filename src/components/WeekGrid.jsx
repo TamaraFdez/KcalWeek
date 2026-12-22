@@ -1,134 +1,121 @@
+import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { useUsuario } from "../context/useUsuario";
+import { useComidas } from "../context/useComidas";
+import calcularObjetivos from "../utils/calcularObjetivos";
+import calcularPorcentaje from "../utils/calcularPorcentaje";
 import calcularTotales from "../utils/calcularTotales";
+import { comidasDelDia, DIAS } from "../utils/semana";
+import Barra from "./Barra";
 import BloqueTipoComida from "./BloqueTipoComida";
-import añadirComidaADia from "../utils/añadirComidaADia";
+import SelectorMomentos from "./SelectorMomentos";
 
+const HOY = DIAS[(new Date().getDay() + 6) % 7];
 
-export default function WeekGrid({
-  weekMeals,
-  handleDrop,
-  handleGramsChange,
-  deleteMeal,
-  usuario,
-  foodItems,
-  setFoodItems,
-  setWeekMeals,
-  handleBloqueDrop,
-}) {
+function TotalDia({ dia, nombre, unidad, valor, objetivo, avisarSiSePasa = false }) {
+  const diferencia = Math.round(objetivo - valor);
+  const falta = valor < objetivo;
+  let mensaje = `Objetivo hecho, +${-diferencia} ${unidad}`;
+  if (falta) mensaje = `Te quedan ${diferencia} ${unidad}`;
+  else if (avisarSiSePasa) mensaje = `Te pasas ${-diferencia} ${unidad}`;
+  const estado = falta ? "" : avisarSiSePasa ? "pasado" : "bien";
 
-  const diasSemana = [
-    "Lunes",
-    "Martes",
-    "Miércoles",
-    "Jueves",
-    "Viernes",
-    "Sábado",
-    "Domingo",
-  ];
-  const totalSemana = {
-    kcal: 0,
-    protein: 0,
-    carbs: 0,
-  };
-  const tipos = ["comida", "cena", "batido"];
+  return (
+    <div className="total-dia">
+      <span>
+        <strong>{nombre}</strong> {Math.round(valor)} / {objetivo} {unidad}
+      </span>
+      <span className={`restante ${estado}`}>{mensaje}</span>
+      <Barra
+        nombre={`${nombre} del ${dia.toLowerCase()}`}
+        porcentaje={calcularPorcentaje(valor, objetivo)}
+        avisarSiSePasa={avisarSiSePasa}
+      />
+    </div>
+  );
+}
+
+export default function WeekGrid() {
+  const { usuario } = useUsuario();
+  const { weekMeals, copiarDia, tiposDelDia } = useComidas();
+  const [diaEditado, setDiaEditado] = useState(null);
+  const objetivos = calcularObjetivos(usuario);
+
+  function copiar(origen, destino) {
+    const ocupado = comidasDelDia(weekMeals, destino).length > 0;
+    if (ocupado && !window.confirm(`${destino} ya tiene comidas. ¿Las cambio por las de ${origen}?`)) return;
+    copiarDia(origen, destino);
+  }
 
   return (
     <>
-    
-      <div className="week-grid">
-        {diasSemana.map((dia) => {
-          const diaData = weekMeals[dia] || Object.fromEntries(tipos.map(tipo => [tipo, []]));
-          let totalDia = { kcal: 0, protein: 0, carbs: 0 };
-          return (
-            <div className="day-column" key={dia}>
-              <h3>{dia}</h3>
-              {tipos.map((tipo) => {
-                const comidas = diaData[tipo] || [];
-                const totales = calcularTotales(comidas);
-                //sumar diario y semanal
-                totalDia.kcal += totales.kcal;
-                totalDia.protein += totales.protein;
-                totalDia.carbs += totales.carbs;
+      <div className="momentos-semana">
+        <h2>Comidas de cada día</h2>
+        <SelectorMomentos dias={DIAS} titulo="Comidas de toda la semana" permitirBorrar />
+      </div>
 
-                //sumar total semanal
-                totalSemana.kcal += totales.kcal;
-                totalSemana.protein += totales.protein;
-                totalSemana.carbs += totales.carbs;
-                return (
-                 <BloqueTipoComida
-                    key={`${dia}-${tipo}`}
-                    comidas={comidas}
-                    tipo={tipo}
-                    dia={dia}
-                    handleDrop={handleDrop}
-                    handleGramsChange={handleGramsChange}
-                    deleteMeal={deleteMeal}
-                    foodItems={foodItems}
-                    setFoodItems={setFoodItems}
-                    añadirComidaADia={añadirComidaADia}
-                    setWeekMeals={setWeekMeals}
-                    weekMeals={weekMeals}
-                    handleBloqueDrop={handleBloqueDrop}
-                 />
-                );
-              })}
-              <div className="totals-dia">
-                <strong>Total {dia}: </strong> {Math.round(totalDia.kcal)} Kcal,{" "}
-                {Math.round(totalDia.protein)}g Protein,{" "}
-                {Math.round(totalDia.carbs)}g Carbs
-                <br />
-                <span
-                  style={{
-                    color:
-                      totalDia.protein < usuario.proteinas
-                        ? "orange"
-                        : "lightgreen",
-                  }}
+      <div className="week-grid">
+        {DIAS.map((dia) => {
+          const comidas = comidasDelDia(weekMeals, dia);
+          const totales = calcularTotales(comidas);
+
+          return (
+            <section className={dia === HOY ? "day-column hoy" : "day-column"} key={dia}>
+              <div className="day-header">
+                <h3>
+                  {dia}
+                  {dia === HOY && <small>Hoy</small>}
+                </h3>
+                <button
+                  className="boton-icono"
+                  aria-label={`Elegir comidas del ${dia.toLowerCase()}`}
+                  aria-expanded={diaEditado === dia}
+                  onClick={() => setDiaEditado(diaEditado === dia ? null : dia)}
                 >
-                  {totalDia.protein < usuario.proteinas
-                    ? `Faltan ${Math.round(
-                        usuario.proteinas - totalDia.protein
-                      )}g de proteínas `
-                    : `¡Objetivo de proteínas alcanzado! Te pasas por: ${Math.round(totalDia.protein - usuario.proteinas)} g `}
-                </span>
-                <br />
-                <span
-                  style={{
-                    color:
-                      totalDia.carbs < usuario.carbohidratos
-                        ? "orange"
-                        : "lightgreen",
-                  }}
+                  <SlidersHorizontal size={18} />
+                </button>
+                <select
+                  className="selector-accion"
+                  aria-label={`Copiar ${dia} a otro día`}
+                  value=""
+                  disabled={comidas.length === 0}
+                  onChange={(e) => copiar(dia, e.target.value)}
                 >
-                  {totalDia.carbs < usuario.carbohidratos
-                    ? `Faltan ${Math.round(
-                        usuario.carbohidratos - totalDia.carbs
-                      )}g de carbohidratos`
-                    : `¡Objetivo de carbohidratos alcanzado! Te pasas por: ${Math.round(totalDia.carbs - usuario.carbohidratos)} g`}
-                </span>
+                  <option value="" disabled>Copiar a...</option>
+                  {DIAS.filter((otro) => otro !== dia).map((otro) => (
+                    <option key={otro}>{otro}</option>
+                  ))}
+                </select>
               </div>
-            </div>
+
+              {diaEditado === dia && (
+                <SelectorMomentos dias={[dia]} titulo={`Comidas del ${dia.toLowerCase()}`} />
+              )}
+
+              {tiposDelDia(dia).map((tipo) => (
+                <BloqueTipoComida
+                  key={tipo}
+                  comidas={weekMeals[dia]?.[tipo] ?? []}
+                  tipo={tipo}
+                  dia={dia}
+                />
+              ))}
+
+              <div className="totales-dia">
+                <TotalDia
+                  dia={dia}
+                  nombre="Kcal"
+                  unidad="kcal"
+                  valor={totales.kcal}
+                  objetivo={objetivos.kcal}
+                  avisarSiSePasa={usuario.modo !== "Volumen"}
+                />
+                <TotalDia dia={dia} nombre="Proteínas" unidad="g" valor={totales.protein} objetivo={objetivos.proteinas} />
+                <TotalDia dia={dia} nombre="Hidratos" unidad="g" valor={totales.carbs} objetivo={objetivos.carbohidratos} />
+              </div>
+            </section>
           );
         })}
-      </div>
-      <div className="totals-semana">
-        <h3>Resumen Semanal</h3>
-        <strong>Total Semana: </strong> {Math.round(totalSemana.kcal)} Kcal,{" "}
-        {Math.round(totalSemana.protein)}g Protein,{" "}
-        {Math.round(totalSemana.carbs)}g Carbs
-        <p
-          style={{
-            color:
-              totalSemana.protein < usuario.proteinas * 7
-                ? "orange"
-                : "lightgreen",
-          }}
-        >
-          {totalSemana.protein < usuario.proteinas * 7
-            ? `Faltan ${Math.round(
-                usuario.proteinas * 7 - totalSemana.protein
-              )}g de proteínas esta semana`
-            : `¡Meta semanal de proteínas cumplida!`}
-        </p>
       </div>
     </>
   );

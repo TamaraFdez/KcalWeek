@@ -1,52 +1,72 @@
-import calcularMacrosPorGramos from "../utils/calcularMacrosPorGramos";
 import { useState } from "react";
+import { X } from "lucide-react";
+import { useComidas } from "../context/useComidas";
+import calcularMacrosPorGramos from "../utils/calcularMacrosPorGramos";
+import OpcionesDestino from "./OpcionesDestino";
 
-export default function ComidaItem({ item, dia, tipo, handleGramsChange, deleteMeal }){
-    const macros = calcularMacrosPorGramos(item);
-    const [hovered, setHovered] = useState(false);
-    const [mostrasNota, setMostrarNota] = useState(false);
+export default function ComidaItem({ item, dia, tipo }) {
+  const { cambiarGramos, quitarDelDia, moverComida } = useComidas();
+  const [encima, setEncima] = useState(false);
+  const [mostrarNota, setMostrarNota] = useState(false);
+  const macros = calcularMacrosPorGramos(item);
 
-    return(
-        <div className="meal-item draggrable-item" key={item.uid} 
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onClick={() => setMostrarNota(prev => !prev)}
-            draggable
-            onDragStart={(e) => {
-              e.dataTransfer.setData(
-                "text/plain",
-                JSON.stringify({
-                  tipo: "comida",
-                  id: item.id,
-                  uid: item.uid, // identificador único de esta comida en ese día
-                  fromDia: dia,
-                  fromTipo: tipo,
-                })
-              );
-            }}>
-            <strong>{item.name}</strong>
-            <br />
-            {Math.round(macros.kcal)} Kcal,{" "}
-            {Math.round(macros.protein)}g Protein,{" "}
-            {Math.round(macros.carbs)}g Carbs
-            {(hovered || mostrasNota) && item.nota && (<div className="nota-comida">
-                <strong>Nota:</strong> {item.nota}
-            </div>)}
-            <br />
-            <label>
-                <input
-                    type="number"
-                    value={item.grams}
-                    onChange={(e) => handleGramsChange(dia, tipo, item.uid, e.target.value)}
-                    className="grams-input"
-                />
-                g
-            </label>
+  function mover(e) {
+    const [diaDestino, tipoDestino] = e.target.value.split("|");
+    moverComida({ uid: item.uid, fromDia: dia, fromTipo: tipo }, diaDestino, tipoDestino);
+  }
 
-            <button className="boton-delete-dia" onClick={() => deleteMeal(dia, tipo, item.uid)}>
-                ✖
-            </button>
+  function empezarArrastre(e) {
+    e.dataTransfer.setData(
+      "text/plain",
+      JSON.stringify({ tipo: "comida", uid: item.uid, fromDia: dia, fromTipo: tipo })
+    );
+  }
 
-        </div>
-    )
+  return (
+    <div
+      className="meal-item"
+      draggable
+      onDragStart={empezarArrastre}
+      onMouseEnter={() => setEncima(true)}
+      onMouseLeave={() => setEncima(false)}
+      onClick={() => setMostrarNota((prev) => !prev)}
+    >
+      <strong>{item.name}</strong>
+      <button
+        className="boton-icono peligro"
+        aria-label={`Quitar ${item.name}`}
+        onClick={() => quitarDelDia(dia, tipo, item.uid)}
+      >
+        <X size={18} />
+      </button>
+
+      <p>
+        {Math.round(macros.kcal)} kcal, {Math.round(macros.protein)} g proteínas,{" "}
+        {Math.round(macros.carbs)} g hidratos
+      </p>
+      {(encima || mostrarNota) && item.nota && <p>Nota: {item.nota}</p>}
+
+      <label className="gramos" onClick={(e) => e.stopPropagation()}>
+        <input
+          type="number"
+          min="0"
+          aria-label={`Gramos de ${item.name}`}
+          value={item.grams}
+          onChange={(e) => cambiarGramos(dia, tipo, item.uid, e.target.value)}
+        />
+        g
+      </label>
+
+      <select
+        className="selector-accion"
+        aria-label={`Mover ${item.name} a otro sitio`}
+        value=""
+        onClick={(e) => e.stopPropagation()}
+        onChange={mover}
+      >
+        <option value="" disabled>Mover a...</option>
+        <OpcionesDestino dia={dia} tipo={tipo} />
+      </select>
+    </div>
+  );
 }

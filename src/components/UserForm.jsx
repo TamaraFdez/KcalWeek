@@ -1,55 +1,72 @@
-export default function UserForm({ usuario, setUsuario }) {
-    return (
-      <div className="user-form">
-        <h2>Datos del usuario</h2>
-        <label>Peso en Kg:{" "}
-          <input type="number" value={usuario.peso} onChange={(e) => setUsuario((u) => ({ ...u, peso: e.target.value }))} />
-        </label>
-        <label>Altura en cm:{" "}
-          <input type="number" value={usuario.altura} onChange={(e) => setUsuario((u) => ({ ...u, altura: e.target.value }))} />
-        </label>
-        <label>Edad:{" "}
-          <input type="number" value={usuario.edad} onChange={(e) => setUsuario((u) => ({ ...u, edad: e.target.value }))} />
-        </label>
-        <label>Sexo:{" "}
-          <select value={usuario.sexo} onChange={(e) => setUsuario((u) => ({ ...u, sexo: e.target.value }))}>
+import { useUsuario } from "../context/useUsuario";
+import { MODOS } from "../utils/calcularObjetivos";
+import cambiarUsuario from "../utils/cambiarUsuario";
+
+const ACTIVIDADES = {
+  1.2: "Sedentario",
+  1.375: "Ligero",
+  1.55: "Moderado",
+  1.725: "Intenso",
+  1.9: "Muy intenso",
+};
+
+export default function UserForm() {
+  const { usuario, setUsuario } = useUsuario();
+
+  function cambiar(e) {
+    const { name, value } = e.target;
+    setUsuario((prev) => cambiarUsuario(prev, name, value));
+  }
+
+  const numero = (nombre, texto) => (
+    <label>
+      {texto}
+      <input type="number" min="0" name={nombre} value={usuario[nombre]} onChange={cambiar} />
+    </label>
+  );
+
+  return (
+    <div className="panel">
+      <h2>Mis datos</h2>
+
+      <fieldset className="modos" aria-label="Modo">
+        {Object.entries(MODOS).map(([modo, { titulo }]) => (
+          <label key={modo}>
+            <input type="radio" name="modo" value={modo} checked={usuario.modo === modo} onChange={cambiar} />
+            {titulo}
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="campos">
+        {numero("peso", "Peso (kg)")}
+        {numero("altura", "Altura (cm)")}
+        {numero("edad", "Edad")}
+      </div>
+
+      <div className="campos dos">
+        <label>
+          Sexo
+          <select name="sexo" value={usuario.sexo} onChange={cambiar}>
             <option value="hombre">Hombre</option>
             <option value="mujer">Mujer</option>
           </select>
         </label>
-        <label>Actividad:{" "}
-          <select value={usuario.actividad} onChange={(e) => setUsuario((u) => ({ ...u, actividad: e.target.value }))}>
-            <option value="1.2">Sedentario</option>
-            <option value="1.375">Ligero</option>
-            <option value="1.55">Moderado</option>
-            <option value="1.725">Intenso</option>
-            <option value="1.9">Muy intenso</option>
+        <label>
+          Actividad
+          <select name="actividad" value={usuario.actividad} onChange={cambiar}>
+            {Object.entries(ACTIVIDADES).map(([valor, texto]) => (
+              <option key={valor} value={valor}>{texto}</option>
+            ))}
           </select>
         </label>
-        <label>Proteinas:{" "}
-          <input type="number" value={usuario.proteinas} onChange={(e) => setUsuario((u) => ({ ...u, proteinas: e.target.value }))} />
-        </label>
-        <label>
-          Carbohidratos:{" "}
-          <input type="number" value={usuario.carbohidratos} onChange={(e) => setUsuario((u) => ({ ...u, carbohidratos: e.target.value }))} />
-        </label>
-        <div className="modo-container">
-          <strong>Modo:</strong>
-        <label >
-        <input type="radio" name="modo" id="modo" value="Definicion" checked={usuario.modo === "Definicion"}onChange={(e) => setUsuario((u) => ({ ...u, modo: e.target.value}))}/>
-         {" "} Déficit
-        </label>
-        <label>
-        <input type="radio" name="modo" id="modo" value="Mantenimiento" checked={usuario.modo === "Mantenimiento"} onChange={(e) => setUsuario((u) => ({ ...u, modo: e.target.value}))}/>
-          {" "}Mantenimiento
-        </label>
-        <label>
-        <input type="radio" name="modo" id="modo" value="Volumen" checked={usuario.modo === "Volumen"} onChange={(e) => setUsuario((u) => ({ ...u, modo: e.target.value}))}/>
-         {" "} Superávit
-        </label>
-      
-        </div>
-        </div>
-    );
-  }
-  
+        {numero("proteinas", "Proteínas al día (g)")}
+        {numero("carbohidratos", "Hidratos al día (g)")}
+      </div>
+      <small>
+        Al cambiar de modo se ponen las proteínas y los hidratos recomendados para tu peso. Si los
+        cambias a mano, se recuerdan en ese modo.
+      </small>
+    </div>
+  );
+}
