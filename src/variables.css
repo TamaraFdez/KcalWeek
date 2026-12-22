@@ -1,0 +1,37 @@
+:root {
+  --fondo: #0a0f1f;
+  --superficie: #121a33;
+  --superficie-alta: #1a2444;
+  --borde: #26345c;
+  --borde-fuerte: #6079b5;
+
+  --texto: #eef3ff;
+  --texto-suave: #a5b4d8;
+  --acento: #5ee4ff;
+  --acento-hover: #97eeff;
+  --violeta: #8b6cff;
+  --aviso: #ffc04d;
+  --bien: #7be3a4;
+  --peligro: #ff8585;
+
+  --radio-sm: 8px;
+  --radio: 14px;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2.5rem;
+
+  --letra-sm: 0.8125rem;
+  --letra-md: 0.9375rem;
+  --letra-lg: 1.125rem;
+  --letra-xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+
+  --alto-navbar: 64px;
+  --alto-control: 40px;
+  --ancho-pagina: 1400px;
+  --ancho-patron: 520px;
+  --ancho-menu: 460px;
+}

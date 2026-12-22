@@ -1,25 +1,64 @@
-export default function AddFoodForm({ nuevaComida, setNuevaComida, agregarComida }) {
-    return (
-      <div className="add-food-form">
-        <h2>Añadir nueva comida</h2>
-        <label>Comida:{" "}
-          <input type="text" value={nuevaComida.name} onChange={(e) => setNuevaComida({ ...nuevaComida, name: e.target.value })} />
-        </label>
-        <label>Kcal/100gr:{" "}
-          <input type="number" value={nuevaComida.kcal} onChange={(e) => setNuevaComida({ ...nuevaComida, kcal: e.target.value })} />
-        </label>
-        <label>Proteínas/100gr:{" "}
-          <input type="number" value={nuevaComida.protein} onChange={(e) => setNuevaComida({ ...nuevaComida, protein: e.target.value })} />
-        </label>
-        <label>Carbohidratos/100gr:{" "}
-          <input type="number" value={nuevaComida.carbs} onChange={(e) => setNuevaComida({ ...nuevaComida, carbs: e.target.value })} />
-        </label>
-        <label>
-          Nota:{" "}
-          <input name="nota" type="text" value={nuevaComida.nota} onChange={(e) => setNuevaComida({ ...nuevaComida, nota: e.target.value})} />
-        </label>
-        <button onClick={agregarComida}>Añadir</button>
-      </div>
-    );
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { useComidas } from "../context/useComidas";
+import validarComida from "../utils/validarComida";
+import BuscadorAlimentos from "./BuscadorAlimentos";
+import CamposComida from "./CamposComida";
+
+const COMIDA_VACIA = {
+  name: "",
+  kcal: 0,
+  protein: 0,
+  carbs: 0,
+  nota: "",
+  etiquetas: [],
+  etiquetaNueva: "",
+};
+
+export default function AddFoodForm() {
+  const { agregarComida } = useComidas();
+  const [nuevaComida, setNuevaComida] = useState(COMIDA_VACIA);
+  const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  function cambiar(e) {
+    const { name, value } = e.target;
+    setNuevaComida((prev) => ({ ...prev, [name]: value }));
+    setAviso("");
   }
-  
+
+  function elegirAlimento({ name, kcal, protein, carbs, nota }) {
+    setNuevaComida((prev) => ({ ...prev, name, kcal, protein, carbs, nota }));
+    setError("");
+    setAviso("");
+  }
+
+  function guardar(e) {
+    e.preventDefault();
+    const fallo = validarComida(nuevaComida);
+    setError(fallo);
+    if (fallo) return;
+
+    agregarComida(nuevaComida);
+    setAviso(`${nuevaComida.name.trim()} ya está en tu lista.`);
+    setNuevaComida(COMIDA_VACIA);
+  }
+
+  return (
+    <div className="panel">
+      <h2>Añadir una comida</h2>
+      <BuscadorAlimentos onElegir={elegirAlimento} />
+
+      <form className="panel-separado" onSubmit={guardar} noValidate>
+        <CamposComida comida={nuevaComida} onCambiar={cambiar} />
+
+        {error && <p className="mensaje-error" role="alert">{error}</p>}
+        {aviso && <p className="mensaje-ok" role="status">{aviso}</p>}
+
+        <button className="boton-principal">
+          <Plus size={16} /> Añadir
+        </button>
+      </form>
+    </div>
+  );
+}

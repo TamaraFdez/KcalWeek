@@ -1,0 +1,254 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import App from "../src/App";
+import ComidasProvider from "../src/context/ComidasProvider";
+import UsuarioProvider from "../src/context/UsuarioProvider";
+
+const pollo = { id: "pollo", name: "Pollo", kcal: 165, protein: 31, carbs: 0, nota: "" };
+
+function abrir() {
+  localStorage.setItem("Lunes-comida-mostrar", "true");
+  localStorage.setItem(
+    "weekMeals",
+    JSON.stringify({ Lunes: { comida: [{ ...pollo, uid: "u1", grams: 200 }] } })
+  );
+  render(
+    <UsuarioProvider>
+      <ComidasProvider>
+        <App />
+      </ComidasProvider>
+    </UsuarioProvider>
+  );
+  return userEvent.setup();
+}
+
+const semana = () => JSON.parse(localStorage.getItem("weekMeals"));
+
+it("no añade una comida sin nombre", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Añadir comidas" }));
+  await usuario.click(screen.getByRole("button", { name: "Añadir" }));
+  expect(screen.getByRole("alert").textContent).toContain("nombre");
+  expect(JSON.parse(localStorage.getItem("foodItems"))).toHaveLength(2);
+});
+
+it("pide confirmación antes de borrar un alimento", async () => {
+  const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Lista de alimentos" }));
+  await usuario.click(screen.getByRole("button", { name: "Borrar Pollo" }));
+  expect(semana().Lunes.comida).toHaveLength(1);
+
+  confirmar.mockReturnValue(true);
+  await usuario.click(screen.getByRole("button", { name: "Borrar Pollo" }));
+  expect(semana().Lunes.comida).toHaveLength(0);
+});
+
+it("mueve una comida desde el desplegable", async () => {
+  const usuario = abrir();
+  await usuario.selectOptions(screen.getByLabelText("Mover Pollo a otro sitio"), "Martes|cena");
+  expect(semana().Martes.cena[0].uid).toBe("u1");
+  expect(semana().Lunes.comida).toHaveLength(0);
+});
+
+it("enseña el progreso de la semana y lo que queda del día", () => {
+  abrir();
+  const barra = screen.getByRole("progressbar", { name: "Proteínas" });
+  expect(barra.getAttribute("aria-valuenow")).toBe("4");
+  expect(screen.getByText("330 kcal de 14.189 kcal esta semana")).toBeTruthy();
+
+  const lunes = screen.getByRole("heading", { name: "Lunes" }).closest(".day-column");
+  expect(within(lunes).getByText("Te quedan 1697 kcal")).toBeTruthy();
+});
+
+it("guarda y restaura una semana con su modo", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Semanas y copia" }));
+  await usuario.type(screen.getByLabelText("Guardar la semana actual"), "Déficit 1");
+  await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+  await usuario.click(screen.getByRole("button", { name: "Vaciar la semana actual" }));
+  expect(semana()).toEqual({});
+
+  await usuario.click(screen.getByRole("button", { name: "Mis datos" }));
+  await usuario.click(screen.getByRole("radio", { name: "Superávit" }));
+  await usuario.click(screen.getByRole("button", { name: "Semanas y copia" }));
+  await usuario.click(screen.getByRole("button", { name: "Restaurar" }));
+  expect(semana().Lunes.comida).toHaveLength(1);
+  expect(JSON.parse(localStorage.getItem("usuario")).modo).toBe("Definicion");
+});
+
+it("pregunta antes de quitar un momento con comidas", async () => {
+  const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const usuario = abrir();
+  const semanaEntera = within(screen.getByRole("group", { name: "Comidas de toda la semana" }));
+
+  await usuario.click(semanaEntera.getByRole("button", { name: "Cena" }));
+  expect(confirmar).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Cena del lunes" })).toBeNull();
+
+  await usuario.click(semanaEntera.getByRole("button", { name: "Comida" }));
+  expect(confirmar).toHaveBeenCalledOnce();
+  expect(semana().Lunes.comida).toHaveLength(1);
+});
+
+it("quita el desayuno solo de un día y enseña sus barras", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Elegir comidas del lunes" }));
+  const lunes = within(screen.getByRole("group", { name: "Comidas del lunes" }));
+  await usuario.click(lunes.getByRole("button", { name: "Desayuno" }));
+
+  expect(screen.queryByRole("button", { name: "Desayuno del lunes" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Desayuno del martes" })).toBeTruthy();
+  expect(
+    screen.getByRole("progressbar", { name: "Proteínas del lunes" }).getAttribute("aria-valuenow")
+  ).toBe("31");
+});
+
+it("crea una comida personalizada para toda la semana y no deja repetirla", async () => {
+  const usuario = abrir();
+  const semanaEntera = within(screen.getByRole("group", { name: "Comidas de toda la semana" }));
+  const crear = async (nombre) => {
+    await usuario.click(semanaEntera.getByRole("button", { name: "Personalizada" }));
+    await usuario.type(semanaEntera.getByRole("textbox"), nombre);
+    await usuario.click(semanaEntera.getByRole("button", { name: "Crear" }));
+  };
+
+  await crear("Recena");
+  expect(screen.getByRole("button", { name: "Recena del domingo" })).toBeTruthy();
+  await crear("recena");
+  expect(screen.getByRole("alert").textContent).toContain("Ya tienes una");
+});
+
+it("al cambiar de modo cambian proteínas e hidratos en el formulario y en los días", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Mis datos" }));
+  await usuario.click(screen.getByRole("radio", { name: "Superávit" }));
+
+  expect(screen.getByLabelText("Proteínas al día (g)").value).toBe("141");
+  expect(screen.getByLabelText("Hidratos al día (g)").value).toBe("407");
+  expect(screen.getAllByText(/\/ 141 g/)).toHaveLength(7);
+  expect(screen.getAllByText(/\/ 407 g/)).toHaveLength(7);
+});
+
+it("etiqueta un alimento nuevo y lo filtra al añadirlo a un día", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Añadir comidas" }));
+  await usuario.type(screen.getByLabelText("Nombre"), "Merluza");
+  await usuario.type(screen.getByLabelText("Etiqueta nueva"), "Pescado");
+  await usuario.click(screen.getByRole("button", { name: "Crear etiqueta" }));
+  await usuario.type(screen.getByLabelText("Etiqueta nueva"), "Congelado{Enter}");
+  await usuario.type(screen.getByLabelText("Etiqueta nueva"), "Rápido");
+  await usuario.click(screen.getByRole("button", { name: "Añadir" }));
+  expect(JSON.parse(localStorage.getItem("foodItems")).at(-1).etiquetas).toEqual([
+    "Pescado",
+    "Congelado",
+    "Rápido",
+  ]);
+
+  await usuario.click(screen.getByRole("button", { name: "Cerrar" }));
+  await usuario.click(screen.getByRole("button", { name: "Cena del martes" }));
+  await usuario.click(screen.getByLabelText("Buscar comida para cena del martes"));
+  const filtro = within(screen.getByRole("group", { name: "Filtrar por etiqueta" }));
+  expect(screen.getByRole("button", { name: /^Arroz/ })).toBeTruthy();
+  await usuario.click(filtro.getByRole("button", { name: "Pescado" }));
+  expect(screen.queryByRole("button", { name: /^Arroz/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Merluza/ })).toBeTruthy();
+});
+
+it("pone etiquetas a un alimento que no tenía y lo encuentra en la lista", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Lista de alimentos" }));
+  expect(screen.queryByRole("group", { name: "Filtrar por etiqueta" })).toBeNull();
+
+  await usuario.click(screen.getByRole("button", { name: "Editar Arroz" }));
+  await usuario.type(screen.getByLabelText("Etiqueta nueva"), "Cereales");
+  await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+  const filtro = within(screen.getByRole("group", { name: "Filtrar por etiqueta" }));
+  await usuario.click(filtro.getByRole("button", { name: "Cereales" }));
+  expect(screen.getByRole("button", { name: "Editar Arroz" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Editar Pollo" })).toBeNull();
+
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  await usuario.click(screen.getByRole("button", { name: /^Borrar la etiqueta/ }));
+  expect(screen.queryByRole("group", { name: "Filtrar por etiqueta" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Editar Pollo" })).toBeTruthy();
+});
+
+it("borra una comida de base desde Editar", async () => {
+  const usuario = abrir();
+  expect(screen.queryByRole("button", { name: "Borrar Cena para siempre" })).toBeNull();
+  await usuario.click(screen.getByRole("button", { name: "Editar" }));
+  await usuario.click(screen.getByRole("button", { name: "Borrar Cena para siempre" }));
+  await usuario.click(screen.getByRole("button", { name: "Hecho" }));
+  expect(screen.queryByRole("button", { name: "Cena" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cena del lunes" })).toBeNull();
+});
+
+it("añade alimentos con un clic y deja la lista abierta para seguir", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Cena del martes" }));
+  const buscador = screen.getByLabelText("Buscar comida para cena del martes");
+  await usuario.type(buscador, "arr");
+  await usuario.click(screen.getByRole("button", { name: /^Arroz/ }));
+  expect(buscador.value).toBe("");
+  await usuario.click(screen.getByRole("button", { name: /^Pollo/ }));
+
+  expect(semana().Martes.cena.map(({ id }) => id)).toEqual(["arroz", "pollo"]);
+  expect(screen.queryByRole("button", { name: /^Arroz/ })).toBeNull();
+});
+
+it("borra todos los datos solo si lo confirmas", async () => {
+  const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Semanas y copia" }));
+  const borrar = screen.getByRole("button", { name: "Borrar todos mis datos" });
+
+  await usuario.click(borrar);
+  expect(localStorage.length).toBeGreaterThan(0);
+  await usuario.click(borrar);
+  expect(confirmar).toHaveBeenCalledTimes(2);
+  expect(localStorage).toHaveLength(0);
+});
+
+describe("mover e intercambiar", () => {
+  const ids = (dia, tipo) => (semana()[dia]?.[tipo] ?? []).map(({ id }) => id);
+
+  function arrastrar(origen, destino) {
+    const datos = {};
+    const dataTransfer = {
+      setData: (tipo, valor) => (datos[tipo] = valor),
+      getData: (tipo) => datos[tipo],
+    };
+    fireEvent.dragStart(origen, { dataTransfer });
+    fireEvent.drop(destino, { dataTransfer });
+  }
+
+  const titulo = (nombre) => screen.getByRole("button", { name: nombre }).parentElement;
+
+  it("el botón intercambia las dos comidas, igual que arrastrar el título", async () => {
+    const usuario = abrir();
+    const antes = ids("Lunes", "comida");
+    await usuario.click(screen.getByRole("button", { name: "Cena del martes" }));
+    await usuario.click(screen.getByLabelText("Buscar comida para cena del martes"));
+    await usuario.click(screen.getByRole("button", { name: /^Arroz/ }));
+
+    await usuario.selectOptions(
+      screen.getByLabelText("Intercambiar comida del lunes con otra"),
+      "Martes: Cena"
+    );
+    expect(ids("Lunes", "comida")).toEqual(["arroz"]);
+    expect(ids("Martes", "cena")).toEqual(antes);
+
+    arrastrar(within(titulo("Cena del martes")).getByRole("heading"), titulo("Comida del lunes"));
+    expect(ids("Lunes", "comida")).toEqual(antes);
+    expect(ids("Martes", "cena")).toEqual(["arroz"]);
+  });
+
+  it("no ofrece intercambiar una comida vacía", () => {
+    abrir();
+    expect(screen.queryByLabelText("Intercambiar cena del lunes con otra")).toBeNull();
+  });
+});
