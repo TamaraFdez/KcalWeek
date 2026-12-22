@@ -252,3 +252,42 @@ describe("mover e intercambiar", () => {
     expect(screen.queryByLabelText("Intercambiar cena del lunes con otra")).toBeNull();
   });
 });
+
+it("etiqueta un alimento de la lista sin entrar a editarlo", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Lista de alimentos" }));
+  await usuario.click(screen.getByRole("button", { name: "Etiquetar Arroz" }));
+  await usuario.type(screen.getByLabelText("Etiqueta nueva"), "Cereales");
+  await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+
+  await usuario.click(screen.getByRole("button", { name: "Etiquetar Pollo" }));
+  await usuario.click(within(screen.getByRole("group", { name: /^Etiquetas/ })).getByRole("button", { name: "Cereales" }));
+  await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+
+  const lista = JSON.parse(localStorage.getItem("foodItems"));
+  expect(lista.map(({ etiquetas }) => etiquetas)).toEqual([["Cereales"], ["Cereales"]]);
+  expect(lista.map(({ kcal }) => kcal)).toEqual([165, 130]);
+});
+
+it("un alimento de Open Food Facts se puede etiquetar antes de añadirlo", async () => {
+  const producto = {
+    code: "1",
+    product_name: "Yogur griego",
+    nutriments: { "energy-kcal_100g": 97, proteins_100g: 9, carbohydrates_100g: 4 },
+  };
+  vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, json: async () => ({ hits: [producto] }) });
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Añadir comidas" }));
+  await usuario.type(screen.getByLabelText("Buscar un alimento (opcional)"), "yogur");
+  await usuario.click(screen.getByRole("button", { name: "Buscar" }));
+  await usuario.click(await screen.findByRole("button", { name: /^Yogur griego/ }));
+  expect(screen.getByRole("status").textContent).toContain("Ponle etiquetas");
+
+  await usuario.type(screen.getByLabelText("Etiqueta nueva"), "Desayuno");
+  await usuario.click(screen.getByRole("button", { name: "Añadir" }));
+  expect(JSON.parse(localStorage.getItem("foodItems")).at(-1)).toMatchObject({
+    name: "Yogur griego",
+    kcal: 97,
+    etiquetas: ["Desayuno"],
+  });
+});

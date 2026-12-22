@@ -1,22 +1,29 @@
 import { useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Tag, Trash2 } from "lucide-react";
 import { useComidas } from "../context/useComidas";
 import { SIN_ETIQUETA } from "../utils/etiquetas";
 import { useFiltroComidas } from "../hooks/useFiltroComidas";
 import validarComida from "../utils/validarComida";
 import CamposComida from "./CamposComida";
+import EtiquetarAlimento from "./EtiquetarAlimento";
 import FiltroEtiquetas from "./FiltroEtiquetas";
 
 export default function FoodList() {
   const { foodItems, borrarComida, borrarEtiqueta, editarComida } = useComidas();
   const [editId, setEditId] = useState(null);
+  const [etiquetandoId, setEtiquetandoId] = useState(null);
   const [editData, setEditData] = useState(null);
   const { texto, setTexto, etiqueta, setEtiqueta, opciones, filtradas } =
     useFiltroComidas(foodItems);
   const [error, setError] = useState("");
 
+  const visibles = foodItems.filter(
+    (item) => [editId, etiquetandoId].includes(item.id) || filtradas.includes(item)
+  );
+
   const startEditing = (item) => {
     setError("");
+    setEtiquetandoId(null);
     setEditId(item.id);
     setEditData({
       name: item.name,
@@ -27,6 +34,11 @@ export default function FoodList() {
       etiquetas: item.etiquetas ?? [],
       etiquetaNueva: "",
     });
+  };
+
+  const empezarEtiquetas = ({ id }) => {
+    setEditId(null);
+    setEtiquetandoId(id);
   };
 
   const handleChange = (e) => {
@@ -71,7 +83,7 @@ export default function FoodList() {
         />
       )}
       <FiltroEtiquetas opciones={opciones} elegida={etiqueta} onElegir={setEtiqueta} />
-      {etiqueta && etiqueta !== SIN_ETIQUETA && !editId && (
+      {etiqueta && etiqueta !== SIN_ETIQUETA && !editId && !etiquetandoId && (
         <button className="boton-peligro" onClick={confirmarBorradoEtiqueta}>
           <Trash2 size={16} /> Borrar la etiqueta "{etiqueta}"
         </button>
@@ -79,8 +91,12 @@ export default function FoodList() {
       {foodItems.length > 0 && filtradas.length === 0 && <p>No hay ninguno con ese filtro.</p>}
 
       <ul className="lista-panel">
-        {foodItems.filter((item) => item.id === editId || filtradas.includes(item)).map((item) =>
-          editId === item.id ? (
+        {visibles.map((item) =>
+          etiquetandoId === item.id ? (
+            <li key={item.id} className="editando">
+              <EtiquetarAlimento alimento={item} onTerminar={() => setEtiquetandoId(null)} />
+            </li>
+          ) : editId === item.id ? (
             <li key={item.id} className="editando">
               <CamposComida comida={editData} onCambiar={handleChange} />
               {error && <p className="mensaje-error" role="alert">{error}</p>}
@@ -101,6 +117,14 @@ export default function FoodList() {
                   <small className="etiquetas-comida">{item.etiquetas.join(", ")}</small>
                 )}
               </div>
+              <button
+                className="boton-icono"
+                aria-label={`Etiquetar ${item.name}`}
+                title="Poner etiquetas"
+                onClick={() => empezarEtiquetas(item)}
+              >
+                <Tag size={18} />
+              </button>
               <button className="boton-icono" aria-label={`Editar ${item.name}`} onClick={() => startEditing(item)}>
                 <Pencil size={18} />
               </button>

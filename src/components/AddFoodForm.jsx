@@ -30,7 +30,7 @@ export default function AddFoodForm() {
   function elegirAlimento({ name, kcal, protein, carbs, nota }) {
     setNuevaComida((prev) => ({ ...prev, name, kcal, protein, carbs, nota }));
     setError("");
-    setAviso("");
+    setAviso(`${name} está listo. Ponle etiquetas si quieres y pulsa Añadir.`);
   }
 
   function guardar(e) {
