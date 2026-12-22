@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pencil, Tag, Trash2 } from "lucide-react";
 import { useComidas } from "../context/useComidas";
-import { SIN_ETIQUETA } from "../utils/etiquetas";
+import { ordenarPorNombre, SIN_ETIQUETA } from "../utils/etiquetas";
 import { useFiltroComidas } from "../hooks/useFiltroComidas";
 import validarComida from "../utils/validarComida";
 import CamposComida from "./CamposComida";
@@ -17,7 +17,7 @@ export default function FoodList() {
     useFiltroComidas(foodItems);
   const [error, setError] = useState("");
 
-  const visibles = foodItems.filter(
+  const visibles = ordenarPorNombre(foodItems).filter(
     (item) => [editId, etiquetandoId].includes(item.id) || filtradas.includes(item)
   );
 

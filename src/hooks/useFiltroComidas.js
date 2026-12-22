@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { filtrarComidas, opcionesDeFiltro } from "../utils/etiquetas";
+import { filtrarComidas, opcionesDeFiltro, ordenarPorNombre } from "../utils/etiquetas";
 
 export function useFiltroComidas(comidas) {
   const [texto, setTexto] = useState("");
@@ -13,6 +13,6 @@ export function useFiltroComidas(comidas) {
     etiqueta,
     setEtiqueta,
     opciones,
-    filtradas: filtrarComidas(comidas, texto, etiqueta),
+    filtradas: filtrarComidas(ordenarPorNombre(comidas), texto, etiqueta),
   };
 }

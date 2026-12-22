@@ -291,3 +291,22 @@ it("un alimento de Open Food Facts se puede etiquetar antes de añadirlo", async
     etiquetas: ["Desayuno"],
   });
 });
+
+it("la lista y las sugerencias salen por orden alfabético sin cambiar lo guardado", async () => {
+  const nombres = ["Zanahoria", "arroz", "Ñoquis", "Nata", "Árbol de col"];
+  const ordenados = ["Árbol de col", "arroz", "Nata", "Ñoquis", "Zanahoria"];
+  const lista = nombres.map((name, i) => ({ id: `n${i}`, name, kcal: 1, protein: 1, carbs: 1, nota: "" }));
+  localStorage.setItem("foodItems", JSON.stringify(lista));
+  const usuario = abrir();
+
+  await usuario.click(screen.getByRole("button", { name: "Lista de alimentos" }));
+  const editar = screen.getAllByRole("button", { name: /^Editar ./ });
+  expect(editar.map((boton) => boton.getAttribute("aria-label").replace("Editar ", ""))).toEqual(ordenados);
+  expect(JSON.parse(localStorage.getItem("foodItems")).map(({ name }) => name)).toEqual(nombres);
+
+  await usuario.click(screen.getByRole("button", { name: "Cerrar" }));
+  await usuario.click(screen.getByRole("button", { name: "Cena del martes" }));
+  await usuario.click(screen.getByLabelText("Buscar comida para cena del martes"));
+  const sugerencias = screen.getAllByRole("button", { name: /1 kcal, 1 g/ });
+  expect(sugerencias.map((boton) => boton.firstChild.textContent)).toEqual(ordenados);
+});

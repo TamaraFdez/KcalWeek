@@ -33,3 +33,7 @@ export function filtrarComidas(comidas, texto, etiqueta) {
     return coincide && etiquetas.includes(etiqueta);
   });
 }
+
+export function ordenarPorNombre(comidas) {
+  return [...comidas].sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
+}
