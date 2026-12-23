@@ -178,7 +178,7 @@
 
 .modos {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
   gap: var(--espacio-1);
   margin: 0;
   padding: var(--espacio-1);
@@ -187,8 +187,13 @@
   background-color: var(--fondo);
 }
 
+.modo {
+  position: relative;
+}
+
 .modos label {
   position: relative;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
   min-height: var(--alto-control);
@@ -212,6 +217,50 @@
 
 .modos label:has(:focus-visible) {
   outline: 2px solid var(--acento);
+}
+
+.grados {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  width: var(--ancho-grados);
+  padding-top: var(--espacio-2);
+}
+
+.modo:last-child .grados {
+  right: 0;
+  left: auto;
+}
+
+.grados-lista {
+  display: flex;
+  flex-direction: column;
+  padding: var(--espacio-1);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background-color: var(--superficie-alta);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+.grado {
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+  font-size: var(--letra-sm);
+}
+
+.grado small {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.grado:hover {
+  background-color: var(--borde);
+}
+
+.grado[aria-pressed="true"] {
+  color: var(--acento);
 }
 
 .resultados-alimentos,

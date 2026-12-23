@@ -79,6 +79,58 @@ it("guarda y restaura una semana con su modo", async () => {
   expect(JSON.parse(localStorage.getItem("usuario")).modo).toBe("Definicion");
 });
 
+it("elige el grado del déficit y lo recuerda al restaurar una semana", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const usuario = abrir();
+  const abrirMenu = (name) => usuario.click(screen.getByRole("button", { name }));
+  const modo = (name) => screen.getByRole("radio", { name });
+  const grados = () => screen.queryByRole("group", { name: /^Grado de/ });
+  const elegir = async (nombreModo, nombreGrado) => {
+    await usuario.hover(modo(nombreModo));
+    fireEvent.click(within(grados()).getByRole("button", { name: nombreGrado }));
+    expect(grados()).toBeNull();
+  };
+  await abrirMenu("Mis datos");
+  expect(grados()).toBeNull();
+  await usuario.hover(modo("Déficit"));
+  expect(within(grados()).getByRole("button", { pressed: true }).textContent).toContain("Moderado");
+  await usuario.unhover(modo("Déficit"));
+  expect(grados()).toBeNull();
+  await elegir("Déficit", /^Agresivo/);
+  expect(screen.getByText("Objetivo diario: 1774 kcal")).toBeTruthy();
+
+  await abrirMenu("Semanas y copia");
+  await usuario.type(screen.getByLabelText("Guardar la semana actual"), "Fuerte");
+  await abrirMenu("Guardar");
+  expect(screen.getByText(/^Déficit agresivo,/)).toBeTruthy();
+
+  await abrirMenu("Mis datos");
+  await elegir("Déficit", /^Ligero/);
+  await elegir("Superávit", /^Muy agresivo/);
+  expect(modo("Superávit").checked).toBe(true);
+  await usuario.click(modo("Mantenimiento"));
+  expect(grados()).toBeNull();
+  await abrirMenu("Semanas y copia");
+  await abrirMenu("Restaurar");
+  expect(screen.getByText("Objetivo diario: 1774 kcal")).toBeTruthy();
+});
+
+it("sin ratón, los grados se abren al tocar y se cierran con Escape o tocando fuera", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Mis datos" }));
+  const deficit = screen.getByRole("radio", { name: "Déficit" });
+  const grados = () => screen.queryByRole("group", { name: "Grado de déficit" });
+  const tocar = (target) => usuario.pointer({ keys: "[TouchA]", target });
+
+  await tocar(deficit);
+  expect(grados()).toBeTruthy();
+  await usuario.keyboard("{Escape}");
+  expect(grados()).toBeNull();
+  await tocar(deficit);
+  await tocar(screen.getByLabelText("Edad"));
+  expect(grados()).toBeNull();
+});
+
 it("pregunta antes de quitar un momento con comidas", async () => {
   const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
   const usuario = abrir();

@@ -18,6 +18,25 @@ describe("calcularObjetivos", () => {
     (modo, kcal) => expect(calcularObjetivos({ ...usuario, modo }).kcal).toBe(kcal)
   );
 
+  it.each([
+    ["Mantenimiento", undefined, 2401],
+    ["Definicion", "ligero", 2161],
+    ["Definicion", "moderado", 1920],
+    ["Definicion", "agresivo", 1680],
+    ["Definicion", "muyAgresivo", 1440],
+    ["Volumen", "ligero", 2641],
+    ["Volumen", "moderado", 2761],
+    ["Volumen", "agresivo", 2881],
+    ["Volumen", "muyAgresivo", 3001],
+  ])("%s %s da %i kcal con 67 kg, 167 cm y 34 años", (modo, grado, kcal) => {
+    const persona = { ...usuario, peso: "67", altura: "167", edad: "34", modo, grados: { [modo]: grado } };
+    expect(calcularObjetivos(persona).kcal).toBe(kcal);
+  });
+
+  it.each([[undefined], [null], [{}], [{ Definicion: "raro" }]])("sin un grado válido (%o) usa el moderado", (grados) => {
+    expect(calcularObjetivos({ ...usuario, grados }).kcal).toBe(2027);
+  });
+
   it("da menos kcal a una mujer con los mismos datos", () => {
     expect(calcularObjetivos({ ...usuario, sexo: "mujer" }).kcal).toBe(1822);
   });
@@ -37,6 +56,14 @@ describe("cambiarUsuario", () => {
     const mantenimiento = cambiarUsuario(usuario, "modo", "Mantenimiento");
     expect(objetivos(mantenimiento)).toEqual(["104", "444"]);
     expect(objetivos(cambiarUsuario(mantenimiento, "modo", "Volumen"))).toEqual(["141", "407"]);
+  });
+
+  it("cada modo recuerda su grado y no cambia los macros", () => {
+    const deficit = cambiarUsuario(usuario, "grado", "agresivo");
+    expect(objetivos(deficit)).toEqual(["200", "300"]);
+    const volumen = cambiarUsuario(cambiarUsuario(deficit, "modo", "Volumen"), "grado", "ligero");
+    expect(volumen.grados).toEqual({ Definicion: "agresivo", Volumen: "ligero" });
+    expect(cambiarUsuario(volumen, "modo", "Definicion").grados.Definicion).toBe("agresivo");
   });
 
   it("al volver a un modo recupera lo que se puso a mano", () => {

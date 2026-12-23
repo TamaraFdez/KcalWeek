@@ -11,7 +11,7 @@ Kcal, proteínas y carbohidratos que te quedan cada día, y barras con el progre
 
 Mover o intercambiar comidas arrastrando o con los desplegables (útil en el móvil) y copiar un día en otro.
 
-Guardar semanas con su modo (déficit, mantenimiento o superávit) y restaurarlas cuando quieras.
+Guardar semanas con su modo (déficit, mantenimiento o superávit) y su grado y restaurarlas cuando quieras.
 
 Buscar alimentos en Open Food Facts o añadirlos a mano.
 
