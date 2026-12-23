@@ -216,14 +216,13 @@ it("borra todos los datos solo si lo confirmas", async () => {
 describe("mover e intercambiar", () => {
   const ids = (dia, tipo) => (semana()[dia]?.[tipo] ?? []).map(({ id }) => id);
 
-  function arrastrar(origen, destino) {
-    const datos = {};
-    const dataTransfer = {
-      setData: (tipo, valor) => (datos[tipo] = valor),
-      getData: (tipo) => datos[tipo],
-    };
-    fireEvent.dragStart(origen, { dataTransfer });
-    fireEvent.drop(destino, { dataTransfer });
+  function arrastrar(origen, destino, antesDeSoltar = () => {}) {
+    document.elementFromPoint = () => destino;
+    const raton = { pointerType: "mouse", button: 0, buttons: 1 };
+    fireEvent.pointerDown(origen, { ...raton, clientX: 0, clientY: 300 });
+    fireEvent.pointerMove(window, { ...raton, clientX: 50, clientY: 300 });
+    antesDeSoltar();
+    fireEvent.pointerUp(window, { ...raton, buttons: 0 });
   }
 
   const titulo = (nombre) => screen.getByRole("button", { name: nombre }).parentElement;
@@ -245,6 +244,26 @@ describe("mover e intercambiar", () => {
     arrastrar(within(titulo("Cena del martes")).getByRole("heading"), titulo("Comida del lunes"));
     expect(ids("Lunes", "comida")).toEqual(antes);
     expect(ids("Martes", "cena")).toEqual(["arroz"]);
+  });
+
+  it("arrastrar un alimento lo mueve, aunque la página se desplace a mitad", () => {
+    abrir();
+    const alimento = screen.getByText("Pollo").closest(".meal-item");
+    arrastrar(alimento, titulo("Cena del lunes"), () => {
+      document.elementFromPoint = () => titulo("Batido del jueves");
+      fireEvent.scroll(window);
+    });
+    expect(ids("Lunes", "comida")).toEqual([]);
+    expect(ids("Lunes", "cena")).toEqual([]);
+    expect(ids("Jueves", "batido")).toEqual(["pollo"]);
+  });
+
+  it("Escape cancela el arrastre", () => {
+    abrir();
+    const alimento = screen.getByText("Pollo").closest(".meal-item");
+    arrastrar(alimento, titulo("Cena del lunes"), () => fireEvent.keyDown(window, { key: "Escape" }));
+    expect(ids("Lunes", "comida")).toEqual(["pollo"]);
+    expect(document.querySelector(".arrastre-etiqueta")).toBeNull();
   });
 
   it("no ofrece intercambiar una comida vacía", () => {

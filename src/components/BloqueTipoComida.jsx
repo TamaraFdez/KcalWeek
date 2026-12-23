@@ -11,6 +11,7 @@ import {
   Utensils,
   UtensilsCrossed,
 } from "lucide-react";
+import arrastrar from "../utils/arrastrar";
 import calcularTotales from "../utils/calcularTotales";
 import ComidaItem from "./ComidaItem";
 import FiltroEtiquetas from "./FiltroEtiquetas";
@@ -29,7 +30,7 @@ const ICONOS = {
 };
 
 export default function BloqueTipoComida({ comidas, tipo, dia }) {
-  const { foodItems, añadirAlDia, moverComida, intercambiarBloques, nombreTipo } = useComidas();
+  const { foodItems, añadirAlDia, intercambiarBloques, nombreTipo } = useComidas();
   const [mostrarLista, setMostrarLista] = useState(false);
   const [mostrarComidas, setMostrarComidas] = useLocalStorage(`${dia}-${tipo}-mostrar`, false);
   const buscadorRef = useRef(null);
@@ -59,26 +60,14 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
     };
   }, []);
 
-  function soltar(e) {
-    e.preventDefault();
-    const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-
-    if (data.tipo === "bloque") {
-      intercambiarBloques(data.dia, data.tipoComida, dia, tipo);
-    } else if (data.tipo === "comida") {
-      moverComida(data, dia, tipo);
-    }
-  }
-
   function intercambiar(e) {
     const [otroDia, otroTipo] = e.target.value.split("|");
     intercambiarBloques(dia, tipo, otroDia, otroTipo);
   }
 
   function empezarArrastre(e) {
-    e.dataTransfer.setData(
-      "text/plain",
-      JSON.stringify({ tipo: "bloque", dia, tipoComida: tipo })
+    arrastrar(e, `${nombre} del ${dia.toLowerCase()}`, (otroDia, otroTipo) =>
+      intercambiarBloques(dia, tipo, otroDia, otroTipo)
     );
   }
 
@@ -88,14 +77,9 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
   }
 
   return (
-    <div
-      className="meal-type"
-      onDrop={soltar}
-      onDragEnter={(e) => e.preventDefault()}
-      onDragOver={(e) => e.preventDefault()}
-    >
+    <div className="meal-type" data-dia={dia} data-tipo={tipo}>
       <div className="titulo-comida-bloque">
-        <h4 draggable onDragStart={empezarArrastre}>
+        <h4 onPointerDown={empezarArrastre}>
           <Icono size={18} /> {nombre}
         </h4>
         <span>{comidas.length === 0 ? "Vacío" : `${Math.round(totales.kcal)} kcal`}</span>

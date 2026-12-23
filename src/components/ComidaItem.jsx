@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useComidas } from "../context/useComidas";
+import arrastrar from "../utils/arrastrar";
 import calcularMacrosPorGramos from "../utils/calcularMacrosPorGramos";
 import OpcionesDestino from "./OpcionesDestino";
 
@@ -16,17 +17,16 @@ export default function ComidaItem({ item, dia, tipo }) {
   }
 
   function empezarArrastre(e) {
-    e.dataTransfer.setData(
-      "text/plain",
-      JSON.stringify({ tipo: "comida", uid: item.uid, fromDia: dia, fromTipo: tipo })
-    );
+    arrastrar(e, item.name, (otroDia, otroTipo) => {
+      if (otroDia === dia && otroTipo === tipo) return;
+      moverComida({ uid: item.uid, fromDia: dia, fromTipo: tipo }, otroDia, otroTipo);
+    });
   }
 
   return (
     <div
       className="meal-item"
-      draggable
-      onDragStart={empezarArrastre}
+      onPointerDown={empezarArrastre}
       onMouseEnter={() => setEncima(true)}
       onMouseLeave={() => setEncima(false)}
       onClick={() => setMostrarNota((prev) => !prev)}

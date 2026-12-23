@@ -506,6 +506,37 @@
   font-size: var(--letra-sm);
 }
 
+.arrastre-etiqueta {
+  position: fixed;
+  z-index: 50;
+  top: var(--espacio-3);
+  left: var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--acento);
+  border-radius: var(--radio-sm);
+  background-color: var(--superficie-alta);
+  font-size: var(--letra-sm);
+  font-weight: 600;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.arrastrando,
+.arrastrando * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.meal-type.destino-arrastre {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+  border-radius: var(--radio-sm);
+}
+
+.titulo-comida-bloque h4 {
+  user-select: none;
+}
+
 .selector-icono {
   position: relative;
   display: flex;
