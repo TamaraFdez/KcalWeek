@@ -4,7 +4,14 @@ import { useComidas } from "../context/useComidas";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useOpcionesHoja } from "../hooks/useOpcionesHoja";
 import { ordenarPorNombre } from "../utils/etiquetas";
-import planSacar, { envaseDe, ingredientePorDefecto, usoPorDia } from "../utils/planSacar";
+import planSacar, {
+  cantidadDoblable,
+  envaseDe,
+  esDoble,
+  ingredientePorDefecto,
+  usoConDoble,
+  usoPorDia,
+} from "../utils/planSacar";
 import { comidasDeLaSemana, DIAS } from "../utils/semana";
 import AjustesSacar from "./AjustesSacar";
 import AlertaSobra from "./AlertaSobra";
@@ -15,7 +22,7 @@ import OpcionesHoja from "./OpcionesHoja";
 const adaptarElegidos = (guardados) => (Array.isArray(guardados) ? guardados : null);
 
 export default function PaginaSacar() {
-  const { foodItems, weekMeals, tiposComida, tiposDelDia, nombreTipo } = useComidas();
+  const { foodItems, weekMeals, tiposComida, tiposDelDia, nombreTipo, marcarAlimento } = useComidas();
   const { opciones, alternar } = useOpcionesHoja();
   const [elegidos, setElegidos] = useLocalStorage("ingredientesHoja", null, adaptarElegidos);
 
@@ -38,7 +45,10 @@ export default function PaginaSacar() {
     .filter(Boolean)
     .map((alimento) => {
       const envase = envaseDe(alimento);
-      return { alimento, envase, plan: planSacar(usoPorDia(weekMeals, alimento.id), envase) };
+      const doble = esDoble(alimento);
+      const cena = cantidadDoblable(weekMeals, alimento.id);
+      const uso = usoConDoble(usoPorDia(weekMeals, alimento.id), doble ? cena : 0);
+      return { alimento, envase, doble, sePuedeDoblar: cena > 0, plan: planSacar(uso, envase) };
     });
 
   return (
@@ -56,8 +66,16 @@ export default function PaginaSacar() {
           {planes.length === 0 && (
             <p>No encuentro "Carne picada" en tu lista. Añádela o elige otro ingrediente en Ajustes.</p>
           )}
-          {planes.map(({ alimento, envase, plan }) => (
-            <IngredienteSacar key={alimento.id} alimento={alimento} envase={envase} plan={plan} />
+          {planes.map(({ alimento, envase, doble, sePuedeDoblar, plan }) => (
+            <IngredienteSacar
+              key={alimento.id}
+              alimento={alimento}
+              envase={envase}
+              doble={doble}
+              sePuedeDoblar={sePuedeDoblar}
+              plan={plan}
+              onDoblar={() => marcarAlimento(alimento.id, { diaDoble: !doble })}
+            />
           ))}
           <AjustesSacar elegidos={planes.map(({ alimento }) => alimento)} onCambiar={setElegidos} />
         </div>

@@ -18,6 +18,7 @@ const esComida = (comida) =>
   sonEtiquetas(comida.etiquetas) &&
   esOpcional(comida.porUnidad, "boolean") &&
   esOpcional(comida.envase, "number") &&
+  esOpcional(comida.diaDoble, "boolean") &&
   esOpcional(comida.unidades, "number") &&
   [comida.kcal, comida.protein, comida.carbs].every(Number.isFinite);
 
