@@ -266,9 +266,37 @@ describe("mover e intercambiar", () => {
     expect(document.querySelector(".arrastre-etiqueta")).toBeNull();
   });
 
+  it("copia una comida a otro día sin quitarla del suyo", async () => {
+    const usuario = abrir();
+    const copiar = () => screen.getByLabelText("Copiar comida del lunes a otra");
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    expect(ids("Lunes", "comida")).toEqual(["pollo"]);
+    expect(ids("Jueves", "cena")).toEqual(["pollo"]);
+    expect(semana().Jueves.cena[0].grams).toBe(200);
+    expect(semana().Jueves.cena[0].uid).not.toBe(semana().Lunes.comida[0].uid);
+  });
+
+  it("al copiar encima de otra comida pregunta antes", async () => {
+    const usuario = abrir();
+    const copiar = () => screen.getByLabelText("Copiar comida del lunes a otra");
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    const antes = semana().Jueves.cena[0].uid;
+
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    expect(confirmar).toHaveBeenCalledWith("Cena del jueves ya tiene comidas. ¿Las cambio por estas?");
+    expect(semana().Jueves.cena[0].uid).toBe(antes);
+
+    confirmar.mockReturnValue(true);
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    expect(ids("Jueves", "cena")).toEqual(["pollo"]);
+    expect(semana().Jueves.cena[0].uid).not.toBe(antes);
+  });
+
   it("no ofrece intercambiar una comida vacía", () => {
     abrir();
     expect(screen.queryByLabelText("Intercambiar cena del lunes con otra")).toBeNull();
+    expect(screen.queryByLabelText("Copiar cena del lunes a otra")).toBeNull();
   });
 });
 

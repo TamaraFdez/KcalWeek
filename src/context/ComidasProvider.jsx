@@ -196,8 +196,15 @@ export default function ComidasProvider({ children }) {
     });
   }
 
+  const copiar = (items) => items.map((item) => ({ ...item, uid: crearUid(item.id) }));
+
+  function copiarBloque(diaOrigen, tipoOrigen, diaDestino, tipoDestino) {
+    const copia = copiar(weekMeals[diaOrigen]?.[tipoOrigen] ?? []);
+    if (copia.length === 0) return;
+    setWeekMeals((prev) => cambiarBloque(prev, diaDestino, tipoDestino, () => copia));
+  }
+
   function copiarDia(origen, destino) {
-    const copiar = (items) => items.map((item) => ({ ...item, uid: crearUid(item.id) }));
     const copia = Object.fromEntries(
       tiposDelDia(origen).map((tipo) => [tipo, copiar(weekMeals[origen]?.[tipo] ?? [])])
     );
@@ -283,6 +290,7 @@ export default function ComidasProvider({ children }) {
         cambiarGramos,
         moverComida,
         intercambiarBloques,
+        copiarBloque,
         copiarDia,
         vaciarSemana,
         guardarSemana,
