@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useComidas } from "../context/useComidas";
 import { ordenarPorNombre } from "../utils/etiquetas";
 import { envaseDe } from "../utils/planSacar";
@@ -14,7 +14,9 @@ export default function AjustesSacar({ elegidos, onCambiar }) {
 
   return (
     <details className="ajustes-sacar">
-      <summary>Ajustes</summary>
+      <summary>
+        Ajustes <ChevronDown size={16} />
+      </summary>
       <div className="ajustes-contenido">
         {elegidos.map((alimento) => (
           <div className="fila" key={alimento.id}>

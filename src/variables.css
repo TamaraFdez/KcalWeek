@@ -44,5 +44,7 @@
   --ancho-grados: 230px;
   --ancho-icono: 32px;
   --ancho-ajustes: 360px;
-  --ancho-hoja: 210mm;
+  --ancho-hoja: 680px;
+  --ancho-leyenda: 90px;
+  --ancho-cuantos: 64px;
 }

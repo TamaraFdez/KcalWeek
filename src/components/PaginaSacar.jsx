@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ArrowLeft, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { useComidas } from "../context/useComidas";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useOpcionesHoja } from "../hooks/useOpcionesHoja";
@@ -43,12 +43,7 @@ export default function PaginaSacar() {
 
   return (
     <main className="App pagina-sacar">
-      <div className="no-imprimir">
-        <a className="volver" href="#">
-          <ArrowLeft size={16} /> Volver a la semana
-        </a>
-        <h1>Qué sacar y cuándo</h1>
-      </div>
+      <h1 className="no-imprimir">Qué sacar y cuándo</h1>
 
       <OpcionesHoja tipos={tipos} alimentos={alimentosDeLaHoja} opciones={opciones} onAlternar={alternar} />
 
@@ -78,7 +73,9 @@ export default function PaginaSacar() {
               <Printer size={16} /> Imprimir
             </button>
           </div>
-          <HojaSacar planes={planes} columnas={columnas} dias={dias} ocultos={opciones.ocultos} />
+          <div className="mesa">
+            <HojaSacar planes={planes} columnas={columnas} dias={dias} ocultos={opciones.ocultos} />
+          </div>
         </div>
       </div>
     </main>

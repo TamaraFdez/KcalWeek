@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { textoCantidad } from "../utils/cantidades";
 
 export default function IngredienteSacar({ alimento: { name, porUnidad }, envase, plan }) {
@@ -7,24 +8,31 @@ export default function IngredienteSacar({ alimento: { name, porUnidad }, envase
 
   return (
     <section className="ingrediente-sacar" aria-label={name}>
-      <h2>{name}</h2>
-      <p>Envases de {texto(envase)}</p>
+      <div>
+        <h2>{name}</h2>
+        <small>Envases de {texto(envase)}</small>
+      </div>
 
       {plan.length === 0 ? (
         <p>No lo usas ningún día de esta semana.</p>
       ) : (
         <>
-          <ul className="uso-dias" aria-label="Lo que usas cada día">
-            {plan.map(({ dia, necesita }) => (
-              <li key={dia}>
-                <span>{dia}</span> <strong>{texto(necesita)}</strong>
+          <ul className="uso-dias" aria-label="Lo que usas y sacas cada día">
+            {plan.map(({ dia, necesita, envases }) => (
+              <li key={dia} className={envases > 0 ? "saca" : undefined}>
+                <strong>{dia}</strong> <span>usas {texto(necesita)}</span>{" "}
+                <span className="cuantos">{envases > 0 ? `Saca ${envases}` : "Ya hay"}</span>
               </li>
             ))}
           </ul>
-          <p>
-            {total} {total === 1 ? "envase" : "envases"} en toda la semana.
-            {sobra === 0 && " No sobra nada."}
+          <p className="total-envases">
+            <strong>{total}</strong> {total === 1 ? "envase" : "envases"} en toda la semana
           </p>
+          {sobra === 0 && (
+            <p className="mensaje-ok justo">
+              <Check size={16} /> No sobra nada
+            </p>
+          )}
         </>
       )}
     </section>

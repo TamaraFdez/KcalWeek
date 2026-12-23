@@ -90,9 +90,13 @@ describe("página de qué sacar", () => {
       ["Miércoles", "60 g Carne picada", "40 g Carne picada"],
       ["Jueves", "", ""],
     ]);
-    const usos = within(screen.getByRole("list", { name: "Lo que usas cada día" })).getAllByRole("listitem");
-    expect(usos.map((uso) => uso.textContent)).toEqual(["Lunes 200 g", "Martes 200 g", "Miércoles 100 g"]);
-    expect(screen.getByText("2 envases en toda la semana. No sobra nada.")).toBeTruthy();
+    const usos = within(screen.getByRole("list", { name: "Lo que usas y sacas cada día" })).getAllByRole("listitem");
+    expect(usos.map((uso) => uso.textContent)).toEqual([
+      "Lunes usas 200 g Saca 1",
+      "Martes usas 200 g Saca 1",
+      "Miércoles usas 100 g Ya hay",
+    ]);
+    expect(screen.getByText("No sobra nada")).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
     expect(document.querySelector("details").open).toBe(false);
 
