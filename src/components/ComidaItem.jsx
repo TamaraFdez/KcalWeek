@@ -2,14 +2,20 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useComidas } from "../context/useComidas";
 import arrastrar from "../utils/arrastrar";
+import { cantidadDe } from "../utils/cantidades";
 import calcularMacrosPorGramos from "../utils/calcularMacrosPorGramos";
 import OpcionesDestino from "./OpcionesDestino";
 
 export default function ComidaItem({ item, dia, tipo }) {
-  const { cambiarGramos, quitarDelDia, moverComida } = useComidas();
+  const { cambiarCantidad, quitarDelDia, moverComida } = useComidas();
   const [encima, setEncima] = useState(false);
   const [mostrarNota, setMostrarNota] = useState(false);
+  const cantidad = cantidadDe(item);
   const macros = calcularMacrosPorGramos(item);
+
+  function cambiar({ target }) {
+    if (!target.validity.badInput) cambiarCantidad(dia, tipo, item.uid, target.value);
+  }
 
   function mover(e) {
     const [diaDestino, tipoDestino] = e.target.value.split("|");
@@ -50,11 +56,12 @@ export default function ComidaItem({ item, dia, tipo }) {
         <input
           type="number"
           min="0"
-          aria-label={`Gramos de ${item.name}`}
-          value={item.grams}
-          onChange={(e) => cambiarGramos(dia, tipo, item.uid, e.target.value)}
+          step={item.porUnidad ? "any" : "1"}
+          aria-label={`${item.porUnidad ? "Unidades" : "Gramos"} de ${item.name}`}
+          value={cantidad}
+          onChange={cambiar}
         />
-        g
+        {item.porUnidad ? (cantidad === 1 ? "unidad" : "unidades") : "g"}
       </label>
 
       <select

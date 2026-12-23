@@ -11,6 +11,7 @@ const COMIDA_VACIA = {
   protein: 0,
   carbs: 0,
   nota: "",
+  porUnidad: false,
   etiquetas: [],
   etiquetaNueva: "",
 };
@@ -28,7 +29,7 @@ export default function AddFoodForm() {
   }
 
   function elegirAlimento({ name, kcal, protein, carbs, nota }) {
-    setNuevaComida((prev) => ({ ...prev, name, kcal, protein, carbs, nota }));
+    setNuevaComida((prev) => ({ ...prev, name, kcal, protein, carbs, nota, porUnidad: false }));
     setError("");
     setAviso(`${name} está listo. Ponle etiquetas si quieres y pulsa Añadir.`);
   }

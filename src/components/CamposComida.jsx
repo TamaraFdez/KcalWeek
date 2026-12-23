@@ -7,7 +7,24 @@ export default function CamposComida({ comida, onCambiar }) {
         Nombre
         <input type="text" name="name" value={comida.name} onChange={onCambiar} />
       </label>
-      <small>Valores por cada 100 g:</small>
+      <fieldset className="modos dos" aria-label="Cómo se mide">
+        {[[false, "Por 100 g"], [true, "Por unidad"]].map(([porUnidad, texto]) => (
+          <label key={texto}>
+            <input
+              type="radio"
+              name="porUnidad"
+              checked={Boolean(comida.porUnidad) === porUnidad}
+              onChange={() => onCambiar({ target: { name: "porUnidad", value: porUnidad } })}
+            />
+            {texto}
+          </label>
+        ))}
+      </fieldset>
+      <small>
+        {comida.porUnidad
+          ? "Pon el total de 1 entera, por ejemplo una hamburguesa con todo. En la semana eliges cuántas, sin gramos."
+          : "Valores por cada 100 g:"}
+      </small>
       <div className="campos">
         <label>
           Kcal

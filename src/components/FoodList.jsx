@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Pencil, Tag, Trash2 } from "lucide-react";
+import { Pencil, Star, Tag, Trash2 } from "lucide-react";
 import { useComidas } from "../context/useComidas";
-import { ordenarPorNombre, SIN_ETIQUETA } from "../utils/etiquetas";
+import { textoValores } from "../utils/cantidades";
+import { favoritosPrimero, ordenarPorNombre, SIN_ETIQUETA } from "../utils/etiquetas";
 import { useFiltroComidas } from "../hooks/useFiltroComidas";
 import validarComida from "../utils/validarComida";
 import CamposComida from "./CamposComida";
@@ -9,7 +10,7 @@ import EtiquetarAlimento from "./EtiquetarAlimento";
 import FiltroEtiquetas from "./FiltroEtiquetas";
 
 export default function FoodList() {
-  const { foodItems, borrarComida, borrarEtiqueta, editarComida } = useComidas();
+  const { foodItems, borrarComida, borrarEtiqueta, editarComida, marcarAlimento } = useComidas();
   const [editId, setEditId] = useState(null);
   const [etiquetandoId, setEtiquetandoId] = useState(null);
   const [editData, setEditData] = useState(null);
@@ -17,7 +18,7 @@ export default function FoodList() {
     useFiltroComidas(foodItems);
   const [error, setError] = useState("");
 
-  const visibles = ordenarPorNombre(foodItems).filter(
+  const visibles = favoritosPrimero(ordenarPorNombre(foodItems)).filter(
     (item) => [editId, etiquetandoId].includes(item.id) || filtradas.includes(item)
   );
 
@@ -31,6 +32,7 @@ export default function FoodList() {
       protein: item.protein,
       carbs: item.carbs,
       nota: item.nota || "",
+      porUnidad: Boolean(item.porUnidad),
       etiquetas: item.etiquetas ?? [],
       etiquetaNueva: "",
     });
@@ -107,10 +109,19 @@ export default function FoodList() {
             </li>
           ) : (
             <li key={item.id}>
+              <button
+                className="boton-icono favorito"
+                aria-label={`Favorito: ${item.name}`}
+                aria-pressed={Boolean(item.favorito)}
+                title={item.favorito ? "Quitar de favoritos" : "Poner arriba como favorito"}
+                onClick={() => marcarAlimento(item.id, { favorito: !item.favorito })}
+              >
+                <Star size={18} />
+              </button>
               <div className="lista-texto">
                 <strong>{item.name}</strong>
                 <small>
-                  {item.kcal} kcal, {item.protein} g proteínas, {item.carbs} g hidratos
+                  {textoValores(item)}
                 </small>
                 {item.nota && <small>{item.nota}</small>}
                 {item.etiquetas?.length > 0 && (

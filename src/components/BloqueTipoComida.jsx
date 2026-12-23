@@ -13,6 +13,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import arrastrar from "../utils/arrastrar";
+import { textoValores } from "../utils/cantidades";
 import calcularTotales from "../utils/calcularTotales";
 import ComidaItem from "./ComidaItem";
 import FiltroEtiquetas from "./FiltroEtiquetas";
@@ -168,7 +169,7 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
                     <button key={comida.id} className="opcion-comida" onClick={() => añadir(comida)}>
                       {comida.name}
                       <small>
-                        {comida.kcal} kcal, {comida.protein} g proteínas, {comida.carbs} g hidratos
+                        {textoValores(comida)}
                         {comida.nota && `. ${comida.nota}`}
                       </small>
                     </button>

@@ -17,6 +17,10 @@ Buscar alimentos en Open Food Facts o añadirlos a mano.
 
 Poner etiquetas a los alimentos, si quieres, para encontrarlos antes.
 
+Añadir comidas por 100 g o por unidad (una hamburguesa entera, sin pesar nada) y marcar tus favoritas.
+
+Documento para imprimir con las comidas y cenas de la semana y qué días hay que sacar cada ingrediente, según el tamaño del envase.
+
 Copia de seguridad en un archivo, porque los datos solo se guardan en el navegador.
 
 Interfaz intuitiva y fácil de usar.

@@ -20,7 +20,7 @@ const COMIDAS_INICIALES = [
 
 const crearUid = (id) => `${id}-${Date.now()}-${Math.random()}`;
 
-const quitarDatosDelDia = ({ id, name, kcal, protein, carbs, nota, etiquetas }) => ({
+const quitarDatosDelDia = ({ id, name, kcal, protein, carbs, nota, etiquetas, porUnidad }) => ({
   id,
   name,
   kcal,
@@ -28,6 +28,7 @@ const quitarDatosDelDia = ({ id, name, kcal, protein, carbs, nota, etiquetas }) 
   carbs,
   nota,
   etiquetas,
+  porUnidad,
 });
 
 function cambiarBloque(semana, dia, tipo, cambio) {
@@ -96,13 +97,23 @@ export default function ComidasProvider({ children }) {
     }
   }
 
-  function limpiarComida({ name, kcal, protein, carbs, nota = "", etiquetas = [], etiquetaNueva = "" }) {
+  function limpiarComida({
+    name,
+    kcal,
+    protein,
+    carbs,
+    nota = "",
+    porUnidad = false,
+    etiquetas = [],
+    etiquetaNueva = "",
+  }) {
     return {
       name: name.trim(),
       kcal: Number(kcal) || 0,
       protein: Number(protein) || 0,
       carbs: Number(carbs) || 0,
       nota,
+      porUnidad,
       etiquetas: sumarEtiqueta(etiquetas, etiquetaNueva, etiquetasEnUso(foodItems)),
     };
   }
@@ -122,6 +133,10 @@ export default function ComidasProvider({ children }) {
 
     setFoodItems(actualizar);
     setWeekMeals((prev) => cambiarSemana(prev, actualizar));
+  }
+
+  function marcarAlimento(id, cambios) {
+    setFoodItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...cambios } : item)));
   }
 
   function borrarEtiqueta(etiqueta) {
@@ -148,6 +163,7 @@ export default function ComidasProvider({ children }) {
       ...comida,
       uid: crearUid(comida.id),
       grams: 100,
+      unidades: 1,
     };
 
     setWeekMeals((prev) =>
@@ -163,11 +179,14 @@ export default function ComidasProvider({ children }) {
     );
   }
 
-  function cambiarGramos(dia, tipo, uid, grams) {
+  function cambiarCantidad(dia, tipo, uid, valor) {
+    const cambio = ({ porUnidad }) =>
+      porUnidad ? { unidades: Number(valor) || 0 } : { grams: parseInt(valor) || 0 };
+
     setWeekMeals((prev) =>
       cambiarBloque(prev, dia, tipo, (items) =>
         items.map((item) =>
-          item.uid === uid ? { ...item, grams: parseInt(grams) || 0 } : item
+          item.uid === uid ? { ...item, ...cambio(item) } : item
         )
       )
     );
@@ -285,9 +304,10 @@ export default function ComidasProvider({ children }) {
         editarComida,
         borrarComida,
         borrarEtiqueta,
+        marcarAlimento,
         añadirAlDia,
         quitarDelDia,
-        cambiarGramos,
+        cambiarCantidad,
         moverComida,
         intercambiarBloques,
         copiarBloque,
