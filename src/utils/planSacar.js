@@ -2,6 +2,7 @@ import { cantidadDe } from "./cantidades";
 import { comidasDelDia, DIAS } from "./semana";
 
 const INGREDIENTE = "carne picada";
+export const DIA_DOBLE = "Viernes";
 const ENVASE_GRAMOS = 250;
 const ENVASE_UNIDADES = 1;
 
@@ -11,8 +12,17 @@ export function envaseDe({ envase, porUnidad }) {
   return envase ?? (porUnidad ? ENVASE_UNIDADES : ENVASE_GRAMOS);
 }
 
+const nombre = ({ name }) => name.trim().toLowerCase();
+
+export function esDoble(alimento) {
+  return alimento.diaDoble ?? nombre(alimento).startsWith(INGREDIENTE);
+}
+
+export function usoConDoble(uso, doble) {
+  return doble ? { ...uso, [DIA_DOBLE]: redondear(uso[DIA_DOBLE] * 2) } : uso;
+}
+
 export function ingredientePorDefecto(alimentos) {
-  const nombre = ({ name }) => name.trim().toLowerCase();
   const alimento =
     alimentos.find((otro) => nombre(otro) === INGREDIENTE) ??
     alimentos.find((otro) => nombre(otro).startsWith(INGREDIENTE));

@@ -6,7 +6,7 @@ import ComidasProvider from "../src/context/ComidasProvider";
 import UsuarioProvider from "../src/context/UsuarioProvider";
 import calcularTotales from "../src/utils/calcularTotales";
 import { crearCopia, leerCopia } from "../src/utils/copiaSeguridad";
-import planSacar, { ingredientePorDefecto, usoPorDia } from "../src/utils/planSacar";
+import planSacar, { esDoble, ingredientePorDefecto, usoPorDia } from "../src/utils/planSacar";
 
 const carne = { id: "carne", name: "Carne picada", kcal: 200, protein: 20, carbs: 0, nota: "" };
 const arroz = { id: "arroz", name: "Arroz", kcal: 130, protein: 2.7, carbs: 28, nota: "" };
@@ -103,6 +103,36 @@ describe("página de qué sacar", () => {
     window.print = vi.fn();
     await usuario.click(screen.getByRole("button", { name: "Imprimir" }));
     expect(window.print).toHaveBeenCalledOnce();
+  });
+
+  it("el viernes saca el doble sin tocar las kcal, y se puede quitar", async () => {
+    const viernes = { Viernes: { cena: [{ ...carne, uid: "v", grams: 200 }] } };
+    const usuario = abrir([carne, arroz], viernes);
+    expect(document.querySelector('[data-dia="Viernes"][data-tipo="cena"] .totals').textContent).toBe(
+      "400 kcal, 40 g proteínas, 0 g hidratos"
+    );
+    irASacar();
+    const doble = screen.getByRole("button", { name: "Doble de Carne picada el viernes" });
+    expect(doble.getAttribute("aria-pressed")).toBe("true");
+    expect(sacar()).toBe("Carne picada: Viernes x2");
+    expect(filas()[4]).toEqual(["Viernes", "", "200 g Carne picada"]);
+    expect(screen.getByRole("status").textContent).toContain("sobran 100 g");
+
+    await usuario.click(doble);
+    expect(doble.getAttribute("aria-pressed")).toBe("false");
+    expect(sacar()).toBe("Carne picada: Viernes");
+    expect(screen.getByRole("status").textContent).toContain("sobran 50 g");
+    expect(leer("foodItems")[0].diaDoble).toBe(false);
+    expect(leer("weekMeals")).toEqual(viernes);
+
+    await usuario.click(doble);
+    expect(sacar()).toBe("Carne picada: Viernes x2");
+  });
+
+  it("los demás ingredientes no salen dobles si no se elige", () => {
+    expect(esDoble(arroz)).toBe(false);
+    expect(esDoble({ ...arroz, diaDoble: true })).toBe(true);
+    expect(esDoble({ name: "Carne picada de ternera" })).toBe(true);
   });
 
   it("en ajustes se cambia el envase, se recuerda y avisa si sobra", async () => {
@@ -229,7 +259,7 @@ describe("alimentos por unidad", () => {
     await usuario.clear(cantidad);
     await usuario.type(cantidad, "1.5");
     expect(leer("weekMeals").Lunes.cena[0].unidades).toBe(1.5);
-    expect(screen.getByText("1050 kcal")).toBeTruthy();
+    expect(screen.getByText(/^1050 kcal, \d+ g proteínas, \d+ g hidratos$/, { selector: ".totals" })).toBeTruthy();
   });
 
   it("al pasar un alimento a unidades no se convierten sus gramos en unidades", async () => {
@@ -251,6 +281,7 @@ describe("alimentos por unidad", () => {
       crearCopia({ usuario: {}, foodItems: [{ ...hamburguesa, ...extra }], weekMeals: {}, semanasGuardadas: [] });
     expect(leerCopia(copia({ envase: 4 })).foodItems[0]).toMatchObject({ porUnidad: true, envase: 4 });
     expect(() => leerCopia(copia({ envase: "cuatro" }))).toThrow("no es una copia");
+    expect(() => leerCopia(copia({ diaDoble: "si" }))).toThrow("no es una copia");
   });
 });
 

@@ -699,6 +699,10 @@ a.dropdown-toggle {
   padding: var(--espacio-1) 0 var(--espacio-3);
 }
 
+.meal-type .totals {
+  padding-bottom: var(--espacio-2);
+}
+
 .totals {
   color: var(--texto-suave);
   font-size: var(--letra-sm);
@@ -872,15 +876,36 @@ a.dropdown-toggle {
 
 .uso-dias li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto var(--ancho-cuantos);
+  grid-template-columns: auto minmax(0, 1fr) auto var(--ancho-cuantos);
   align-items: center;
-  gap: var(--espacio-3);
+  gap: var(--espacio-2);
   min-height: var(--alto-control);
   padding: 0 var(--espacio-1) 0 var(--espacio-3);
   border-radius: var(--radio-sm);
   color: var(--texto-suave);
   font-size: var(--letra-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.uso-dias li > span:not(.cuantos) {
+  grid-column: 3;
+}
+
+.boton-doble {
+  justify-self: start;
+  min-height: 28px;
+  padding: 0 var(--espacio-2);
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-sm);
+  background: none;
+  color: var(--texto-suave);
+  font-size: var(--letra-sm);
+  font-weight: 700;
+}
+
+.boton-doble[aria-pressed="true"] {
+  border: 1px solid var(--acento);
+  color: var(--acento);
 }
 
 .uso-dias strong {

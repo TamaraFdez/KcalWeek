@@ -92,7 +92,7 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
         <h4 onPointerDown={empezarArrastre}>
           <Icono size={18} /> {nombre}
         </h4>
-        <span>{comidas.length === 0 ? "Vacío" : `${Math.round(totales.kcal)} kcal`}</span>
+        {comidas.length === 0 && <span>Vacío</span>}
         {comidas.length > 0 && (
           <>
             <label className="boton-icono selector-icono" title="Copiar a otra comida">
@@ -129,6 +129,13 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
           {mostrarComidas ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
         </button>
       </div>
+
+      {comidas.length > 0 && (
+        <p className="totals">
+          {Math.round(totales.kcal)} kcal, {Math.round(totales.protein)} g proteínas,{" "}
+          {Math.round(totales.carbs)} g hidratos
+        </p>
+      )}
 
       {mostrarComidas && (
         <div className="bloque-contenido">
@@ -179,12 +186,6 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
             )}
           </div>
 
-          {comidas.length > 0 && (
-            <p className="totals">
-              Total: {Math.round(totales.kcal)} kcal, {Math.round(totales.protein)} g proteínas,{" "}
-              {Math.round(totales.carbs)} g hidratos
-            </p>
-          )}
         </div>
       )}
     </div>
