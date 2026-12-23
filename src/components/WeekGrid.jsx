@@ -14,11 +14,13 @@ const HOY = DIAS[(new Date().getDay() + 6) % 7];
 
 function TotalDia({ dia, nombre, unidad, valor, objetivo, avisarSiSePasa = false }) {
   const diferencia = Math.round(objetivo - valor);
-  const falta = valor < objetivo;
-  let mensaje = `Objetivo hecho, +${-diferencia} ${unidad}`;
-  if (falta) mensaje = `Te quedan ${diferencia} ${unidad}`;
-  else if (avisarSiSePasa) mensaje = `Te pasas ${-diferencia} ${unidad}`;
-  const estado = falta ? "" : avisarSiSePasa ? "pasado" : "bien";
+  const sePasa = avisarSiSePasa && diferencia < 0;
+  let mensaje = "Objetivo hecho";
+  if (diferencia > 0) mensaje = `Te quedan ${diferencia} ${unidad}`;
+  else if (sePasa) mensaje = `Te pasas ${-diferencia} ${unidad}`;
+  else if (diferencia < 0) mensaje = `Objetivo hecho, +${-diferencia} ${unidad}`;
+  let estado = diferencia > 0 ? "" : "bien";
+  if (sePasa) estado = "pasado";
 
   return (
     <div className="total-dia">
@@ -110,8 +112,8 @@ export default function WeekGrid() {
                   objetivo={objetivos.kcal}
                   avisarSiSePasa={usuario.modo !== "Volumen"}
                 />
-                <TotalDia dia={dia} nombre="Proteínas" unidad="g" valor={totales.protein} objetivo={objetivos.proteinas} />
-                <TotalDia dia={dia} nombre="Hidratos" unidad="g" valor={totales.carbs} objetivo={objetivos.carbohidratos} />
+                <TotalDia dia={dia} nombre="Proteínas" unidad="g" valor={totales.protein} objetivo={objetivos.proteinas} avisarSiSePasa />
+                <TotalDia dia={dia} nombre="Hidratos" unidad="g" valor={totales.carbs} objetivo={objetivos.carbohidratos} avisarSiSePasa />
               </div>
             </section>
           );

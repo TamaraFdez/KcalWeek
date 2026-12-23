@@ -21,13 +21,13 @@ export default function CalorieInfo() {
         Objetivo diario: {objetivos.kcal} kcal
       </BarraProgreso>
 
-      <BarraProgreso nombre="Proteínas" valor={totales.protein} objetivo={objetivos.proteinas * 7} unidad=" g">
+      <BarraProgreso nombre="Proteínas" valor={totales.protein} objetivo={objetivos.proteinas * 7} unidad=" g" avisarSiSePasa>
         Objetivo diario: {objetivos.proteinas} g. Recomendado:{" "}
         {rango(objetivos.proteinasRecomendadas)} al día,{" "}
         {rango(objetivos.proteinasRecomendadas, 7)} a la semana
       </BarraProgreso>
 
-      <BarraProgreso nombre="Carbohidratos" valor={totales.carbs} objetivo={objetivos.carbohidratos * 7} unidad=" g">
+      <BarraProgreso nombre="Carbohidratos" valor={totales.carbs} objetivo={objetivos.carbohidratos * 7} unidad=" g" avisarSiSePasa>
         Objetivo diario: {objetivos.carbohidratos} g. Recomendado:{" "}
         {rango(objetivos.carbohidratosRecomendados)} al día,{" "}
         {rango(objetivos.carbohidratosRecomendados, 7)} a la semana

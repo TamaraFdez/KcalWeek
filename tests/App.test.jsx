@@ -329,3 +329,32 @@ it("la lista y las sugerencias salen por orden alfabético sin cambiar lo guarda
   const sugerencias = screen.getAllByRole("button", { name: /1 kcal, 1 g/ });
   expect(sugerencias.map((boton) => boton.firstChild.textContent)).toEqual(ordenados);
 });
+
+it.each([
+  ["Proteínas", { protein: 100, carbs: 0 }],
+  ["Carbohidratos", { protein: 0, carbs: 100 }],
+])("avisa si te pasas de %s en la semana y en el día", (nombre, macros) => {
+  const pintar = (grams) => {
+    const comida = { ...pollo, ...macros, kcal: 0, uid: "u1", grams };
+    localStorage.setItem("weekMeals", JSON.stringify({ Lunes: { comida: [comida] } }));
+    return render(
+      <UsuarioProvider>
+        <ComidasProvider>
+          <App />
+        </ComidasProvider>
+      </UsuarioProvider>
+    );
+  };
+  const nombreDia = nombre === "Carbohidratos" ? "Hidratos" : nombre;
+  const avisa = (barra) =>
+    screen.getByRole("progressbar", { name: barra }).firstChild.classList.contains("pasado");
+
+  const { unmount } = pintar(50);
+  expect([avisa(nombre), avisa(`${nombreDia} del lunes`)]).toEqual([false, false]);
+  expect(screen.queryByText(/^Te pasas/)).toBeNull();
+  unmount();
+
+  pintar(5000);
+  expect([avisa(nombre), avisa(`${nombreDia} del lunes`)]).toEqual([true, true]);
+  expect(screen.getAllByText(/^Te pasas \d+ g$/)).toHaveLength(1);
+});
