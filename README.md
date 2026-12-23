@@ -11,11 +11,15 @@ Kcal, proteínas y carbohidratos que te quedan cada día, y barras con el progre
 
 Mover o intercambiar comidas arrastrando o con los desplegables (útil en el móvil) y copiar un día en otro.
 
-Guardar semanas con su modo (déficit, mantenimiento o superávit) y restaurarlas cuando quieras.
+Guardar semanas con su modo (déficit, mantenimiento o superávit) y su grado y restaurarlas cuando quieras.
 
 Buscar alimentos en Open Food Facts o añadirlos a mano.
 
 Poner etiquetas a los alimentos, si quieres, para encontrarlos antes.
+
+Añadir comidas por 100 g o por unidad (una hamburguesa entera, sin pesar nada) y marcar tus favoritas.
+
+Documento para imprimir con las comidas y cenas de la semana y qué días hay que sacar cada ingrediente, según el tamaño del envase.
 
 Copia de seguridad en un archivo, porque los datos solo se guardan en el navegador.
 

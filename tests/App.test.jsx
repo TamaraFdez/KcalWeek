@@ -79,6 +79,58 @@ it("guarda y restaura una semana con su modo", async () => {
   expect(JSON.parse(localStorage.getItem("usuario")).modo).toBe("Definicion");
 });
 
+it("elige el grado del déficit y lo recuerda al restaurar una semana", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const usuario = abrir();
+  const abrirMenu = (name) => usuario.click(screen.getByRole("button", { name }));
+  const modo = (name) => screen.getByRole("radio", { name });
+  const grados = () => screen.queryByRole("group", { name: /^Grado de/ });
+  const elegir = async (nombreModo, nombreGrado) => {
+    await usuario.hover(modo(nombreModo));
+    fireEvent.click(within(grados()).getByRole("button", { name: nombreGrado }));
+    expect(grados()).toBeNull();
+  };
+  await abrirMenu("Mis datos");
+  expect(grados()).toBeNull();
+  await usuario.hover(modo("Déficit"));
+  expect(within(grados()).getByRole("button", { pressed: true }).textContent).toContain("Moderado");
+  await usuario.unhover(modo("Déficit"));
+  expect(grados()).toBeNull();
+  await elegir("Déficit", /^Agresivo/);
+  expect(screen.getByText("Objetivo diario: 1774 kcal")).toBeTruthy();
+
+  await abrirMenu("Semanas y copia");
+  await usuario.type(screen.getByLabelText("Guardar la semana actual"), "Fuerte");
+  await abrirMenu("Guardar");
+  expect(screen.getByText(/^Déficit agresivo,/)).toBeTruthy();
+
+  await abrirMenu("Mis datos");
+  await elegir("Déficit", /^Ligero/);
+  await elegir("Superávit", /^Muy agresivo/);
+  expect(modo("Superávit").checked).toBe(true);
+  await usuario.click(modo("Mantenimiento"));
+  expect(grados()).toBeNull();
+  await abrirMenu("Semanas y copia");
+  await abrirMenu("Restaurar");
+  expect(screen.getByText("Objetivo diario: 1774 kcal")).toBeTruthy();
+});
+
+it("sin ratón, los grados se abren al tocar y se cierran con Escape o tocando fuera", async () => {
+  const usuario = abrir();
+  await usuario.click(screen.getByRole("button", { name: "Mis datos" }));
+  const deficit = screen.getByRole("radio", { name: "Déficit" });
+  const grados = () => screen.queryByRole("group", { name: "Grado de déficit" });
+  const tocar = (target) => usuario.pointer({ keys: "[TouchA]", target });
+
+  await tocar(deficit);
+  expect(grados()).toBeTruthy();
+  await usuario.keyboard("{Escape}");
+  expect(grados()).toBeNull();
+  await tocar(deficit);
+  await tocar(screen.getByLabelText("Edad"));
+  expect(grados()).toBeNull();
+});
+
 it("pregunta antes de quitar un momento con comidas", async () => {
   const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
   const usuario = abrir();
@@ -216,14 +268,13 @@ it("borra todos los datos solo si lo confirmas", async () => {
 describe("mover e intercambiar", () => {
   const ids = (dia, tipo) => (semana()[dia]?.[tipo] ?? []).map(({ id }) => id);
 
-  function arrastrar(origen, destino) {
-    const datos = {};
-    const dataTransfer = {
-      setData: (tipo, valor) => (datos[tipo] = valor),
-      getData: (tipo) => datos[tipo],
-    };
-    fireEvent.dragStart(origen, { dataTransfer });
-    fireEvent.drop(destino, { dataTransfer });
+  function arrastrar(origen, destino, antesDeSoltar = () => {}) {
+    document.elementFromPoint = () => destino;
+    const raton = { pointerType: "mouse", button: 0, buttons: 1 };
+    fireEvent.pointerDown(origen, { ...raton, clientX: 0, clientY: 300 });
+    fireEvent.pointerMove(window, { ...raton, clientX: 50, clientY: 300 });
+    antesDeSoltar();
+    fireEvent.pointerUp(window, { ...raton, buttons: 0 });
   }
 
   const titulo = (nombre) => screen.getByRole("button", { name: nombre }).parentElement;
@@ -247,9 +298,57 @@ describe("mover e intercambiar", () => {
     expect(ids("Martes", "cena")).toEqual(["arroz"]);
   });
 
+  it("arrastrar un alimento lo mueve, aunque la página se desplace a mitad", () => {
+    abrir();
+    const alimento = screen.getByText("Pollo").closest(".meal-item");
+    arrastrar(alimento, titulo("Cena del lunes"), () => {
+      document.elementFromPoint = () => titulo("Batido del jueves");
+      fireEvent.scroll(window);
+    });
+    expect(ids("Lunes", "comida")).toEqual([]);
+    expect(ids("Lunes", "cena")).toEqual([]);
+    expect(ids("Jueves", "batido")).toEqual(["pollo"]);
+  });
+
+  it("Escape cancela el arrastre", () => {
+    abrir();
+    const alimento = screen.getByText("Pollo").closest(".meal-item");
+    arrastrar(alimento, titulo("Cena del lunes"), () => fireEvent.keyDown(window, { key: "Escape" }));
+    expect(ids("Lunes", "comida")).toEqual(["pollo"]);
+    expect(document.querySelector(".arrastre-etiqueta")).toBeNull();
+  });
+
+  it("copia una comida a otro día sin quitarla del suyo", async () => {
+    const usuario = abrir();
+    const copiar = () => screen.getByLabelText("Copiar comida del lunes a otra");
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    expect(ids("Lunes", "comida")).toEqual(["pollo"]);
+    expect(ids("Jueves", "cena")).toEqual(["pollo"]);
+    expect(semana().Jueves.cena[0].grams).toBe(200);
+    expect(semana().Jueves.cena[0].uid).not.toBe(semana().Lunes.comida[0].uid);
+  });
+
+  it("al copiar encima de otra comida pregunta antes", async () => {
+    const usuario = abrir();
+    const copiar = () => screen.getByLabelText("Copiar comida del lunes a otra");
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    const antes = semana().Jueves.cena[0].uid;
+
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    expect(confirmar).toHaveBeenCalledWith("Cena del jueves ya tiene comidas. ¿Las cambio por estas?");
+    expect(semana().Jueves.cena[0].uid).toBe(antes);
+
+    confirmar.mockReturnValue(true);
+    await usuario.selectOptions(copiar(), "Jueves|cena");
+    expect(ids("Jueves", "cena")).toEqual(["pollo"]);
+    expect(semana().Jueves.cena[0].uid).not.toBe(antes);
+  });
+
   it("no ofrece intercambiar una comida vacía", () => {
     abrir();
     expect(screen.queryByLabelText("Intercambiar cena del lunes con otra")).toBeNull();
+    expect(screen.queryByLabelText("Copiar cena del lunes a otra")).toBeNull();
   });
 });
 
@@ -309,4 +408,33 @@ it("la lista y las sugerencias salen por orden alfabético sin cambiar lo guarda
   await usuario.click(screen.getByLabelText("Buscar comida para cena del martes"));
   const sugerencias = screen.getAllByRole("button", { name: /1 kcal, 1 g/ });
   expect(sugerencias.map((boton) => boton.firstChild.textContent)).toEqual(ordenados);
+});
+
+it.each([
+  ["Proteínas", { protein: 100, carbs: 0 }],
+  ["Carbohidratos", { protein: 0, carbs: 100 }],
+])("avisa si te pasas de %s en la semana y en el día", (nombre, macros) => {
+  const pintar = (grams) => {
+    const comida = { ...pollo, ...macros, kcal: 0, uid: "u1", grams };
+    localStorage.setItem("weekMeals", JSON.stringify({ Lunes: { comida: [comida] } }));
+    return render(
+      <UsuarioProvider>
+        <ComidasProvider>
+          <App />
+        </ComidasProvider>
+      </UsuarioProvider>
+    );
+  };
+  const nombreDia = nombre === "Carbohidratos" ? "Hidratos" : nombre;
+  const avisa = (barra) =>
+    screen.getByRole("progressbar", { name: barra }).firstChild.classList.contains("pasado");
+
+  const { unmount } = pintar(50);
+  expect([avisa(nombre), avisa(`${nombreDia} del lunes`)]).toEqual([false, false]);
+  expect(screen.queryByText(/^Te pasas/)).toBeNull();
+  unmount();
+
+  pintar(5000);
+  expect([avisa(nombre), avisa(`${nombreDia} del lunes`)]).toEqual([true, true]);
+  expect(screen.getAllByText(/^Te pasas \d+ g$/)).toHaveLength(1);
 });

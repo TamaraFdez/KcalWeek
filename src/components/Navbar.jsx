@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { CalendarDays, ClipboardList, CookingPot, Settings, X } from "lucide-react";
+import { CalendarDays, ClipboardList, CookingPot, House, Settings, Snowflake, X } from "lucide-react";
+import { usePagina } from "../hooks/usePagina";
 import UserForm from "./UserForm";
 import FoodList from "./FoodList";
 import AddFoodForm from "./AddFoodForm";
@@ -14,6 +15,7 @@ const MENUS = [
 
 export default function Navbar() {
   const [menuAbierto, setMenuAbierto] = useState(null);
+  const enSacar = usePagina() === "sacar";
   const navRef = useRef(null);
   const menu = MENUS.find(({ id }) => id === menuAbierto);
 
@@ -29,12 +31,22 @@ export default function Navbar() {
   return (
     <nav className="navbar" ref={navRef}>
       <div className="navbar-header">
-        <div className="marca">
+        <a className="marca" href="#" aria-label="KcalWeek, ir a la semana">
           <img src="./logokcalweek-colorv2.png" alt="" />
           <span>KcalWeek</span>
-        </div>
+        </a>
 
         <div className="nav-btn">
+          <a
+            className="dropdown-toggle"
+            href="#"
+            aria-label="Semana"
+            aria-current={enSacar ? undefined : "page"}
+            onClick={() => setMenuAbierto(null)}
+          >
+            <House size={20} />
+            <span>Semana</span>
+          </a>
           {MENUS.map((opcion) => (
             <button
               key={opcion.id}
@@ -47,6 +59,16 @@ export default function Navbar() {
               <span>{opcion.texto}</span>
             </button>
           ))}
+          <a
+            className="dropdown-toggle"
+            href="#sacar"
+            aria-label="Qué sacar"
+            aria-current={enSacar ? "page" : undefined}
+            onClick={() => setMenuAbierto(null)}
+          >
+            <Snowflake size={20} />
+            <span>Qué sacar</span>
+          </a>
         </div>
       </div>
 

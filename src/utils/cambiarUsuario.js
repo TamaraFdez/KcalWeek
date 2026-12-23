@@ -28,6 +28,9 @@ function cambiarModo(usuario, modo) {
 
 export default function cambiarUsuario(usuario, campo, valor) {
   if (campo === "modo") return cambiarModo(usuario, valor);
+  if (campo === "grado") {
+    return { ...usuario, grados: { ...usuario.grados, [usuario.modo]: valor } };
+  }
 
   const nuevo = { ...usuario, [campo]: valor };
   const seguirPeso = campo === "peso" && usaRecomendados(usuario);

@@ -34,6 +34,10 @@ export function filtrarComidas(comidas, texto, etiqueta) {
   });
 }
 
+export function favoritosPrimero(comidas) {
+  return [...comidas].sort((a, b) => Boolean(b.favorito) - Boolean(a.favorito));
+}
+
 export function ordenarPorNombre(comidas) {
   return [...comidas].sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
 }

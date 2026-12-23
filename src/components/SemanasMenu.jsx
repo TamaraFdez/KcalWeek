@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Download, ListPlus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { useComidas } from "../context/useComidas";
 import { useUsuario } from "../context/useUsuario";
-import { MODOS } from "../utils/calcularObjetivos";
+import { gradoElegido, nombreModo } from "../utils/calcularObjetivos";
 import cambiarUsuario from "../utils/cambiarUsuario";
 import { crearCopia, leerCopia } from "../utils/copiaSeguridad";
 import { ALIMENTOS_DEMO } from "../utils/datosDemo";
@@ -49,17 +49,17 @@ export default function SemanasMenu() {
     e.preventDefault();
     const { modo, proteinas, carbohidratos } = usuario;
     const titulo = nombre.trim() || `Semana del ${new Date().toLocaleDateString("es-ES")}`;
-    guardarSemana(titulo, { modo, proteinas, carbohidratos });
+    guardarSemana(titulo, { modo, grado: gradoElegido(usuario), proteinas, carbohidratos });
     setNombre("");
     avisar(`"${titulo}" guardada.`);
   }
 
   function restaurar(guardada) {
     if (!semanaVacia && !window.confirm(`¿Cambiar la semana actual por "${guardada.nombre}"?`)) return;
-    const { modo, proteinas, carbohidratos } = guardada;
+    const { modo, grado = "moderado", proteinas, carbohidratos } = guardada;
     restaurarSemana(guardada);
     setUsuario((prev) => ({
-      ...cambiarUsuario(prev, "modo", modo),
+      ...cambiarUsuario(cambiarUsuario(prev, "modo", modo), "grado", grado),
       proteinas,
       carbohidratos,
     }));
@@ -118,7 +118,7 @@ export default function SemanasMenu() {
       const copia = leerCopia(await archivo.text());
       if (!window.confirm("La copia sustituye todo lo que tienes ahora. ¿Seguir?")) return;
       importarComidas(copia);
-      setUsuario((prev) => ({ ...prev, ...copia.usuario }));
+      setUsuario((prev) => ({ ...prev, grados: {}, ...copia.usuario }));
       avisar("Copia restaurada.");
     } catch (err) {
       setAviso("");
@@ -158,7 +158,7 @@ export default function SemanasMenu() {
               <div className="lista-texto">
                 <strong>{guardada.nombre}</strong>
                 <small>
-                  {MODOS[guardada.modo].titulo}, {guardada.proteinas} g de proteínas y{" "}
+                  {nombreModo(guardada.modo, guardada.grado)}, {guardada.proteinas} g de proteínas y{" "}
                   {guardada.carbohidratos} g de hidratos al día
                 </small>
               </div>

@@ -5,12 +5,15 @@ import {
   ChevronDown,
   ChevronUp,
   Coffee,
+  Copy,
   CupSoda,
   Moon,
   Sandwich,
   Utensils,
   UtensilsCrossed,
 } from "lucide-react";
+import arrastrar from "../utils/arrastrar";
+import { textoValores } from "../utils/cantidades";
 import calcularTotales from "../utils/calcularTotales";
 import ComidaItem from "./ComidaItem";
 import FiltroEtiquetas from "./FiltroEtiquetas";
@@ -29,7 +32,7 @@ const ICONOS = {
 };
 
 export default function BloqueTipoComida({ comidas, tipo, dia }) {
-  const { foodItems, añadirAlDia, moverComida, intercambiarBloques, nombreTipo } = useComidas();
+  const { foodItems, weekMeals, añadirAlDia, copiarBloque, intercambiarBloques, nombreTipo } = useComidas();
   const [mostrarLista, setMostrarLista] = useState(false);
   const [mostrarComidas, setMostrarComidas] = useLocalStorage(`${dia}-${tipo}-mostrar`, false);
   const buscadorRef = useRef(null);
@@ -59,15 +62,12 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
     };
   }, []);
 
-  function soltar(e) {
-    e.preventDefault();
-    const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-
-    if (data.tipo === "bloque") {
-      intercambiarBloques(data.dia, data.tipoComida, dia, tipo);
-    } else if (data.tipo === "comida") {
-      moverComida(data, dia, tipo);
-    }
+  function copiar(e) {
+    const [otroDia, otroTipo] = e.target.value.split("|");
+    const destino = `${nombreTipo(otroTipo)} del ${otroDia.toLowerCase()}`;
+    const ocupado = weekMeals[otroDia]?.[otroTipo]?.length > 0;
+    if (ocupado && !window.confirm(`${destino} ya tiene comidas. ¿Las cambio por estas?`)) return;
+    copiarBloque(dia, tipo, otroDia, otroTipo);
   }
 
   function intercambiar(e) {
@@ -76,9 +76,8 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
   }
 
   function empezarArrastre(e) {
-    e.dataTransfer.setData(
-      "text/plain",
-      JSON.stringify({ tipo: "bloque", dia, tipoComida: tipo })
+    arrastrar(e, `${nombre} del ${dia.toLowerCase()}`, (otroDia, otroTipo) =>
+      intercambiarBloques(dia, tipo, otroDia, otroTipo)
     );
   }
 
@@ -88,29 +87,37 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
   }
 
   return (
-    <div
-      className="meal-type"
-      onDrop={soltar}
-      onDragEnter={(e) => e.preventDefault()}
-      onDragOver={(e) => e.preventDefault()}
-    >
+    <div className="meal-type" data-dia={dia} data-tipo={tipo}>
       <div className="titulo-comida-bloque">
-        <h4 draggable onDragStart={empezarArrastre}>
+        <h4 onPointerDown={empezarArrastre}>
           <Icono size={18} /> {nombre}
         </h4>
         <span>{comidas.length === 0 ? "Vacío" : `${Math.round(totales.kcal)} kcal`}</span>
         {comidas.length > 0 && (
-          <label className="boton-icono selector-icono" title="Intercambiar con otra comida">
-            <ArrowLeftRight size={18} />
-            <select
-              aria-label={`Intercambiar ${nombre.toLowerCase()} del ${dia.toLowerCase()} con otra`}
-              value=""
-              onChange={intercambiar}
-            >
-              <option value="" disabled>Intercambiar con...</option>
-              <OpcionesDestino dia={dia} tipo={tipo} marcarVacios />
-            </select>
-          </label>
+          <>
+            <label className="boton-icono selector-icono" title="Copiar a otra comida">
+              <Copy size={18} />
+              <select
+                aria-label={`Copiar ${nombre.toLowerCase()} del ${dia.toLowerCase()} a otra`}
+                value=""
+                onChange={copiar}
+              >
+                <option value="" disabled>Copiar a...</option>
+                <OpcionesDestino dia={dia} tipo={tipo} marcarVacios />
+              </select>
+            </label>
+            <label className="boton-icono selector-icono" title="Intercambiar con otra comida">
+              <ArrowLeftRight size={18} />
+              <select
+                aria-label={`Intercambiar ${nombre.toLowerCase()} del ${dia.toLowerCase()} con otra`}
+                value=""
+                onChange={intercambiar}
+              >
+                <option value="" disabled>Intercambiar con...</option>
+                <OpcionesDestino dia={dia} tipo={tipo} marcarVacios />
+              </select>
+            </label>
+          </>
         )}
         <button
           className="boton-icono"
@@ -162,7 +169,7 @@ export default function BloqueTipoComida({ comidas, tipo, dia }) {
                     <button key={comida.id} className="opcion-comida" onClick={() => añadir(comida)}>
                       {comida.name}
                       <small>
-                        {comida.kcal} kcal, {comida.protein} g proteínas, {comida.carbs} g hidratos
+                        {textoValores(comida)}
                         {comida.nota && `. ${comida.nota}`}
                       </small>
                     </button>

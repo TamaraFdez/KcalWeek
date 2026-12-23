@@ -11,8 +11,15 @@
   --acento-hover: #97eeff;
   --violeta: #8b6cff;
   --aviso: #ffc04d;
+  --aviso-fondo: rgb(255 192 77 / 0.12);
   --bien: #7be3a4;
   --peligro: #ff8585;
+
+  --papel: #ffffff;
+  --papel-rojo: #c62828;
+  --papel-linea: #c9d1e0;
+  --tinta: #141b2e;
+  --tinta-suave: #55607a;
 
   --radio-sm: 8px;
   --radio: 14px;
@@ -34,4 +41,10 @@
   --ancho-pagina: 1400px;
   --ancho-patron: 520px;
   --ancho-menu: 460px;
+  --ancho-grados: 230px;
+  --ancho-icono: 32px;
+  --ancho-ajustes: 360px;
+  --ancho-hoja: 680px;
+  --ancho-leyenda: 90px;
+  --ancho-cuantos: 64px;
 }

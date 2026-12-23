@@ -30,7 +30,7 @@ describe("comidas del día", () => {
 
   it("cambia los gramos y quita solo esa comida", () => {
     const [{ uid }] = ahora().weekMeals.Lunes.comida;
-    hacer((c) => c.cambiarGramos("Lunes", "comida", uid, "250"));
+    hacer((c) => c.cambiarCantidad("Lunes", "comida", uid, "250"));
     expect(ahora().weekMeals.Lunes.comida.map(({ grams }) => grams)).toEqual([250, 100]);
     hacer((c) => c.quitarDelDia("Lunes", "comida", uid));
     expect(ids("Lunes", "comida")).toEqual(["arroz"]);

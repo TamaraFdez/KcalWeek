@@ -1,6 +1,7 @@
 import { useUsuario } from "../context/useUsuario";
-import { MODOS } from "../utils/calcularObjetivos";
+import calcularObjetivos, { gradoElegido, nombreModo } from "../utils/calcularObjetivos";
 import cambiarUsuario from "../utils/cambiarUsuario";
+import SelectorModo from "./SelectorModo";
 
 const ACTIVIDADES = {
   1.2: "Sedentario",
@@ -12,6 +13,7 @@ const ACTIVIDADES = {
 
 export default function UserForm() {
   const { usuario, setUsuario } = useUsuario();
+  const { kcal, kcalMantenimiento } = calcularObjetivos(usuario);
 
   function cambiar(e) {
     const { name, value } = e.target;
@@ -29,14 +31,11 @@ export default function UserForm() {
     <div className="panel">
       <h2>Mis datos</h2>
 
-      <fieldset className="modos" aria-label="Modo">
-        {Object.entries(MODOS).map(([modo, { titulo }]) => (
-          <label key={modo}>
-            <input type="radio" name="modo" value={modo} checked={usuario.modo === modo} onChange={cambiar} />
-            {titulo}
-          </label>
-        ))}
-      </fieldset>
+      <SelectorModo />
+      <small>
+        {nombreModo(usuario.modo, gradoElegido(usuario))}: {kcal} kcal al día.
+        {usuario.modo !== "Mantenimiento" && ` Tu mantenimiento son ${kcalMantenimiento} kcal.`}
+      </small>
 
       <div className="campos">
         {numero("peso", "Peso (kg)")}

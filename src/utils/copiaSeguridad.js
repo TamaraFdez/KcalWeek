@@ -9,11 +9,16 @@ const sonEtiquetas = (etiquetas) =>
   etiquetas === undefined ||
   (Array.isArray(etiquetas) && etiquetas.every((etiqueta) => typeof etiqueta === "string"));
 
+const esOpcional = (valor, tipo) => valor === undefined || typeof valor === tipo;
+
 const esComida = (comida) =>
   esObjeto(comida) &&
   typeof comida.id === "string" &&
   typeof comida.name === "string" &&
   sonEtiquetas(comida.etiquetas) &&
+  esOpcional(comida.porUnidad, "boolean") &&
+  esOpcional(comida.envase, "number") &&
+  esOpcional(comida.unidades, "number") &&
   [comida.kcal, comida.protein, comida.carbs].every(Number.isFinite);
 
 const esComidaDelDia = (comida) =>
