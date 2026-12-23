@@ -112,7 +112,7 @@ describe("página de qué sacar", () => {
       "400 kcal, 40 g proteínas, 0 g hidratos"
     );
     irASacar();
-    const doble = screen.getByRole("button", { name: "Doble de Carne picada el viernes" });
+    const doble = screen.getByRole("button", { name: "Doble de Carne picada en la cena del viernes" });
     expect(doble.getAttribute("aria-pressed")).toBe("true");
     expect(sacar()).toBe("Carne picada: Viernes x2");
     expect(filas()[4]).toEqual(["Viernes", "", "200 g Carne picada"]);
@@ -127,6 +127,25 @@ describe("página de qué sacar", () => {
 
     await usuario.click(doble);
     expect(sacar()).toBe("Carne picada: Viernes x2");
+  });
+
+  it("solo dobla la cena del viernes, no la comida", () => {
+    abrir([carne], {
+      ...semana,
+      Viernes: { comida: [{ ...carne, uid: "v1", grams: 150 }], cena: [{ ...carne, uid: "v2", grams: 200 }] },
+      Sábado: { comida: [{ ...carne, uid: "s", grams: 200 }] },
+    });
+    irASacar();
+    expect(screen.getByText("usas 550 g")).toBeTruthy();
+    expect(sacar()).toBe("Carne picada: Lunes, Martes, Viernes x3");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("si el viernes no hay carne en la cena no sale el x2", () => {
+    abrir([carne], { Viernes: { comida: [{ ...carne, uid: "v", grams: 200 }] } });
+    irASacar();
+    expect(screen.queryByRole("button", { name: /^Doble de/ })).toBeNull();
+    expect(screen.getByText("usas 200 g")).toBeTruthy();
   });
 
   it("los demás ingredientes no salen dobles si no se elige", () => {

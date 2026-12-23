@@ -2,7 +2,14 @@ import { Check } from "lucide-react";
 import { textoCantidad } from "../utils/cantidades";
 import { DIA_DOBLE } from "../utils/planSacar";
 
-export default function IngredienteSacar({ alimento: { name, porUnidad }, envase, doble, plan, onDoblar }) {
+export default function IngredienteSacar({
+  alimento: { name, porUnidad },
+  envase,
+  doble,
+  sePuedeDoblar,
+  plan,
+  onDoblar,
+}) {
   const total = plan.reduce((suma, { envases }) => suma + envases, 0);
   const sobra = plan.at(-1)?.sobra ?? 0;
   const texto = (cantidad) => textoCantidad(cantidad, porUnidad);
@@ -22,12 +29,12 @@ export default function IngredienteSacar({ alimento: { name, porUnidad }, envase
             {plan.map(({ dia, necesita, envases }) => (
               <li key={dia} className={envases > 0 ? "saca" : undefined}>
                 <strong>{dia}</strong>{" "}
-                {dia === DIA_DOBLE && (
+                {dia === DIA_DOBLE && sePuedeDoblar && (
                   <button
                     className="boton-doble"
                     aria-pressed={doble}
-                    aria-label={`Doble de ${name} el ${dia.toLowerCase()}`}
-                    title={doble ? "Quitar el doble" : "Sacar el doble. No cambia las kcal"}
+                    aria-label={`Doble de ${name} en la cena del ${dia.toLowerCase()}`}
+                    title={doble ? "Quitar el doble de la cena" : "Sacar el doble para la cena. No cambia las kcal"}
                     onClick={onDoblar}
                   >
                     x2

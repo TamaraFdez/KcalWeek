@@ -4,7 +4,14 @@ import { useComidas } from "../context/useComidas";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useOpcionesHoja } from "../hooks/useOpcionesHoja";
 import { ordenarPorNombre } from "../utils/etiquetas";
-import planSacar, { envaseDe, esDoble, ingredientePorDefecto, usoConDoble, usoPorDia } from "../utils/planSacar";
+import planSacar, {
+  cantidadDoblable,
+  envaseDe,
+  esDoble,
+  ingredientePorDefecto,
+  usoConDoble,
+  usoPorDia,
+} from "../utils/planSacar";
 import { comidasDeLaSemana, DIAS } from "../utils/semana";
 import AjustesSacar from "./AjustesSacar";
 import AlertaSobra from "./AlertaSobra";
@@ -39,8 +46,9 @@ export default function PaginaSacar() {
     .map((alimento) => {
       const envase = envaseDe(alimento);
       const doble = esDoble(alimento);
-      const uso = usoConDoble(usoPorDia(weekMeals, alimento.id), doble);
-      return { alimento, envase, doble, plan: planSacar(uso, envase) };
+      const cena = cantidadDoblable(weekMeals, alimento.id);
+      const uso = usoConDoble(usoPorDia(weekMeals, alimento.id), doble ? cena : 0);
+      return { alimento, envase, doble, sePuedeDoblar: cena > 0, plan: planSacar(uso, envase) };
     });
 
   return (
@@ -58,12 +66,13 @@ export default function PaginaSacar() {
           {planes.length === 0 && (
             <p>No encuentro "Carne picada" en tu lista. Añádela o elige otro ingrediente en Ajustes.</p>
           )}
-          {planes.map(({ alimento, envase, doble, plan }) => (
+          {planes.map(({ alimento, envase, doble, sePuedeDoblar, plan }) => (
             <IngredienteSacar
               key={alimento.id}
               alimento={alimento}
               envase={envase}
               doble={doble}
+              sePuedeDoblar={sePuedeDoblar}
               plan={plan}
               onDoblar={() => marcarAlimento(alimento.id, { diaDoble: !doble })}
             />

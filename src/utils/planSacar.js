@@ -3,6 +3,7 @@ import { comidasDelDia, DIAS } from "./semana";
 
 const INGREDIENTE = "carne picada";
 export const DIA_DOBLE = "Viernes";
+const TIPO_DOBLE = "cena";
 const ENVASE_GRAMOS = 250;
 const ENVASE_UNIDADES = 1;
 
@@ -18,8 +19,14 @@ export function esDoble(alimento) {
   return alimento.diaDoble ?? nombre(alimento).startsWith(INGREDIENTE);
 }
 
-export function usoConDoble(uso, doble) {
-  return doble ? { ...uso, [DIA_DOBLE]: redondear(uso[DIA_DOBLE] * 2) } : uso;
+export function cantidadDoblable(semana, id) {
+  return (semana[DIA_DOBLE]?.[TIPO_DOBLE] ?? [])
+    .filter((item) => item.id === id)
+    .reduce((total, item) => total + cantidadDe(item), 0);
+}
+
+export function usoConDoble(uso, extra) {
+  return { ...uso, [DIA_DOBLE]: redondear(uso[DIA_DOBLE] + extra) };
 }
 
 export function ingredientePorDefecto(alimentos) {
